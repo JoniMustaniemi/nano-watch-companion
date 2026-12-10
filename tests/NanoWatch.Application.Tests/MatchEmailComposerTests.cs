@@ -64,7 +64,7 @@ public class MatchEmailComposerTests
         };
 
         Assert.Equal("Mail from Nano", MatchEmailComposer.Subject(match));
-        Assert.Equal(
+        AssertEmailBody(
             """
             Hello.
 
@@ -102,6 +102,12 @@ public class MatchEmailComposerTests
         Assert.Contains("— Nano", body);
         Assert.DoesNotContain("Nano Watch", body, StringComparison.OrdinalIgnoreCase);
     }
+
+    private static void AssertEmailBody(string expected, string actual) =>
+        Assert.Equal(NormalizeLf(expected), NormalizeLf(actual));
+
+    private static string NormalizeLf(string text) =>
+        text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
 
     private static WatchMatchEvent OutlookMailMatch() => new()
     {
