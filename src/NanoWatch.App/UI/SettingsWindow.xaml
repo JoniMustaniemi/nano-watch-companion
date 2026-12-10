@@ -41,6 +41,7 @@
       <CheckBox x:Name="MatchToastCheck" Content="Windows toast when a rule matches" Margin="0,8,0,0"/>
       <CheckBox x:Name="ThumbnailCheck" Content="Send thumbnail image on match (larger uploads)" Margin="0,8,0,0"/>
       <CheckBox x:Name="LabelCheck" Content="Show NANO label on watching border" Margin="0,8,0,0"/>
+      <CheckBox x:Name="CaptureRegionCheck" Content="Show rule capture areas (debug overlay)" Margin="0,8,0,0"/>
     </StackPanel>
 
     <TextBlock Grid.Row="6" Text="Match email (Gmail)" FontWeight="SemiBold" Margin="0,0,0,8"/>

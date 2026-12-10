@@ -9,3 +9,4 @@ publish/
 TestResults/
 coverage/
 *.DotSettings.user
+google_key.txt

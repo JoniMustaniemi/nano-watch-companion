@@ -8,6 +8,8 @@
         Topmost="True"
         ResizeMode="NoResize"
         SizeToContent="WidthAndHeight"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
         WindowStartupLocation="Manual">
   <Window.Resources>
     <Style x:Key="MinimalButton" TargetType="Button">
@@ -48,7 +50,7 @@
     </Style>
   </Window.Resources>
 
-  <StackPanel>
+  <StackPanel SnapsToDevicePixels="True">
     <Border x:Name="ConfirmShell"
             Visibility="Collapsed"
             Background="#D8101820"

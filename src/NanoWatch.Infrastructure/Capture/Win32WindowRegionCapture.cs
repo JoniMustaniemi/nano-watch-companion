@@ -32,22 +32,7 @@ public sealed class Win32WindowRegionCapture : IWindowRegionCapture
             return false;
         }
 
-        var capX = (int)Math.Round(region.X * width);
-        var capY = (int)Math.Round(region.Y * height);
-        var capW = Math.Max(1, (int)Math.Round(region.Width * width));
-        var capH = Math.Max(1, (int)Math.Round(region.Height * height));
-
-        if (capX + capW > width)
-        {
-            capW = width - capX;
-        }
-
-        if (capY + capH > height)
-        {
-            capH = height - capY;
-        }
-
-        if (capW <= 0 || capH <= 0)
+        if (!TryComputeWindowCrop(region, width, height, out var capX, out var capY, out var capW, out var capH))
         {
             return false;
         }
@@ -71,6 +56,71 @@ public sealed class Win32WindowRegionCapture : IWindowRegionCapture
         cropped.Save(stream, ImageFormat.Png);
         pngBytes = stream.ToArray();
         return pngBytes.Length > 0;
+    }
+
+    public bool TryGetRegionOnMonitor(
+        MonitorInfo monitor,
+        string? windowTitleContains,
+        NormalizedRect region,
+        NormalizedRect screenFallback,
+        out int x,
+        out int y,
+        out int width,
+        out int height)
+    {
+        x = y = width = height = 0;
+        if (region is not { Width: > 0, Height: > 0 })
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(windowTitleContains))
+        {
+            (x, y, width, height) = region.ToPixels(monitor.Width, monitor.Height);
+            return width > 0 && height > 0;
+        }
+
+        if (TryFindBestWindowOnMonitor(monitor, windowTitleContains, out var hwnd, out var windowW, out var windowH)
+            && TryComputeWindowCrop(region, windowW, windowH, out var capX, out var capY, out var capW, out var capH)
+            && GetWindowRect(hwnd, out var windowRect))
+        {
+            x = windowRect.Left - monitor.X + capX;
+            y = windowRect.Top - monitor.Y + capY;
+            width = capW;
+            height = capH;
+            return width > 0 && height > 0;
+        }
+
+        var onScreen = screenFallback is { Width: > 0, Height: > 0 } ? screenFallback : region;
+        (x, y, width, height) = onScreen.ToPixels(monitor.Width, monitor.Height);
+        return width > 0 && height > 0;
+    }
+
+    private static bool TryComputeWindowCrop(
+        NormalizedRect region,
+        int windowWidth,
+        int windowHeight,
+        out int capX,
+        out int capY,
+        out int capW,
+        out int capH)
+    {
+        capX = (int)Math.Round(region.X * windowWidth);
+        capY = (int)Math.Round(region.Y * windowHeight);
+        capW = Math.Max(1, (int)Math.Round(region.Width * windowWidth));
+        capH = Math.Max(1, (int)Math.Round(region.Height * windowHeight));
+
+        if (capX + capW > windowWidth)
+        {
+            capW = windowWidth - capX;
+        }
+
+        if (capY + capH > windowHeight)
+        {
+            capH = windowHeight - capY;
+        }
+
+        return capW > 0 && capH > 0;
     }
 
     private static bool TryFindBestWindowOnMonitor(
@@ -178,6 +228,7 @@ public sealed class Win32WindowRegionCapture : IWindowRegionCapture
             // Process main window with unrelated title — skip (e.g. wrong app).
             var likelyOutlook = title.Contains("Outlook", StringComparison.OrdinalIgnoreCase)
                 || title.Contains("Postilaatikko", StringComparison.OrdinalIgnoreCase)
+                || title.Contains("Posti", StringComparison.OrdinalIgnoreCase)
                 || title.Contains("Saapuneet", StringComparison.OrdinalIgnoreCase)
                 || title.Contains("Inbox", StringComparison.OrdinalIgnoreCase)
                 || title.Contains("Mail", StringComparison.OrdinalIgnoreCase);

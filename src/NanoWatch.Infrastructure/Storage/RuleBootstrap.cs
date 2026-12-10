@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using NanoWatch.Domain.Abstractions;
 using NanoWatch.Domain.Models;
 
@@ -5,9 +7,6 @@ namespace NanoWatch.Infrastructure.Storage;
 
 public sealed class RuleBootstrap
 {
-    private static readonly NormalizedRect MailList = new(0, 0.12, 0.42, 0.88);
-    private static readonly NormalizedRect SaapuneetBadge = new(0.01, 0.16, 0.13, 0.10);
-
     private readonly IRuleStore _ruleStore;
 
     public RuleBootstrap(IRuleStore ruleStore)
@@ -47,66 +46,97 @@ public sealed class RuleBootstrap
         return before - rules.Count;
     }
 
-    /// <summary>Migrates Outlook rules to visual list + unread-badge detection (no COM, no Lukematon gate).</summary>
-    public int UpgradeOutlookVisualRules()
+    /// <summary>Removes Outlook visual new-mail (badge OCR) rules from rules.json.</summary>
+    public int RemoveOutlookVisualMailRules()
     {
+        AppPaths.EnsureDataRoot();
+        if (!File.Exists(AppPaths.RulesPath))
+        {
+            return 0;
+        }
+
+        var text = File.ReadAllText(AppPaths.RulesPath);
+        if (!text.Contains("OutlookVisualNewMail", StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        if (JsonNode.Parse(text) is not JsonArray array)
+        {
+            return 0;
+        }
+
+        var kept = new JsonArray();
+        var removed = 0;
+        foreach (var node in array)
+        {
+            if (node is JsonObject obj
+                && string.Equals(
+                    obj["ConditionType"]?.GetValue<string>(),
+                    "OutlookVisualNewMail",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                removed++;
+                continue;
+            }
+
+            kept.Add(node?.DeepClone());
+        }
+
+        if (removed == 0)
+        {
+            return 0;
+        }
+
+        File.WriteAllText(
+            AppPaths.RulesPath,
+            kept.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        return removed;
+    }
+
+    /// <summary>Moves legacy full-screen region rules to the default inset crop.</summary>
+    public int UpgradeFullScreenRegionRulesToInset()
+    {
+        var inset = NormalizedRect.ScreenCaptureInset;
+        var legacyInset = new NormalizedRect(0.06, 0.04, 0.88, 0.90);
+        var olderInset = new NormalizedRect(0.018, 0.014, 0.964, 0.968);
         var rules = _ruleStore.Load().ToList();
         var changed = 0;
         foreach (var rule in rules)
         {
-            if (!rule.Name.Contains("Outlook", StringComparison.OrdinalIgnoreCase)
-                && rule.ConditionType != WatchConditionType.OutlookVisualNewMail)
+            if (rule.ConditionType != WatchConditionType.RegionChanged)
             {
                 continue;
             }
 
-            if (rule.ConditionType != WatchConditionType.OutlookVisualNewMail)
+            if (!IsFullScreen(rule.Region))
             {
-                rule.ConditionType = WatchConditionType.OutlookVisualNewMail;
-                rule.Name = "Outlook — new mail in list";
-                changed++;
+                continue;
             }
 
-            if (string.IsNullOrWhiteSpace(rule.CaptureWindowTitleContains)
-                || rule.CaptureWindowTitleContains == "Outlook")
+            rule.Region = inset;
+            rule.RegionScreenFallback = inset;
+            changed++;
+        }
+
+        foreach (var rule in rules)
+        {
+            if (rule.ConditionType != WatchConditionType.RegionChanged)
             {
-                rule.CaptureWindowTitleContains = "Outlook|Postilaatikko|Saapuneet|Inbox";
-                changed++;
+                continue;
             }
 
-            if (rule.Region is not { Width: > 0.2, Height: > 0.5 })
+            if (!RegionsEqual(rule.Region, legacyInset)
+                && !RegionsEqual(rule.RegionScreenFallback, legacyInset)
+                && !RegionsEqual(rule.Region, olderInset)
+                && !RegionsEqual(rule.RegionScreenFallback, olderInset))
             {
-                rule.Region = MailList;
-                changed++;
+                continue;
             }
 
-            if (rule.RegionScreenFallback is not { Width: > 0, Height: > 0 })
-            {
-                rule.RegionScreenFallback = MailList;
-                changed++;
-            }
-
-            if (rule.DigitsRegion is not { Width: > 0, Height: > 0 })
-            {
-                rule.DigitsRegion = SaapuneetBadge;
-                changed++;
-            }
-
-            if (rule.DigitsRegionScreenFallback is not { Width: > 0, Height: > 0 })
-            {
-                rule.DigitsRegionScreenFallback = SaapuneetBadge;
-                changed++;
-            }
-
-            if (!string.IsNullOrWhiteSpace(rule.ReportOnlyIfTextPattern)
-                && (rule.ReportOnlyIfTextPattern.Contains("Lukematon", StringComparison.OrdinalIgnoreCase)
-                    || rule.ReportOnlyIfTextPattern.Contains("Unread", StringComparison.OrdinalIgnoreCase)))
-            {
-                rule.ReportOnlyIfTextPattern = null;
-                rule.ReportOnlyIfRegion = new NormalizedRect(0, 0, 0, 0);
-                rule.ReportOnlyIfScreenRegion = new NormalizedRect(0, 0, 0, 0);
-                changed++;
-            }
+            rule.Region = inset;
+            rule.RegionScreenFallback = inset;
+            changed++;
         }
 
         if (changed == 0)
@@ -117,4 +147,16 @@ public sealed class RuleBootstrap
         _ruleStore.Save(rules);
         return changed;
     }
+
+    private static bool RegionsEqual(NormalizedRect a, NormalizedRect b) =>
+        Math.Abs(a.X - b.X) < 0.002
+        && Math.Abs(a.Y - b.Y) < 0.002
+        && Math.Abs(a.Width - b.Width) < 0.002
+        && Math.Abs(a.Height - b.Height) < 0.002;
+
+    private static bool IsFullScreen(NormalizedRect r) =>
+        Math.Abs(r.X) < 0.001
+        && Math.Abs(r.Y) < 0.001
+        && Math.Abs(r.Width - 1) < 0.001
+        && Math.Abs(r.Height - 1) < 0.001;
 }

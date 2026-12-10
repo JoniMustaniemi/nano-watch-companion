@@ -11,11 +11,17 @@ public partial class DebugWindow : Window
     {
         _diagnostics = diagnostics;
         InitializeComponent();
-        Left = SystemParameters.WorkArea.Right - Width - 16;
-        Top = SystemParameters.WorkArea.Top + 16;
+        Loaded += (_, _) => PlaceBottomLeft();
         Refresh();
         _diagnostics.Changed += OnTraceChanged;
         Closed += (_, _) => _diagnostics.Changed -= OnTraceChanged;
+    }
+
+    private void PlaceBottomLeft()
+    {
+        var area = SystemParameters.WorkArea;
+        Left = area.Left + 16;
+        Top = area.Top + area.Height - ActualHeight - 16;
     }
 
     private void OnTraceChanged()

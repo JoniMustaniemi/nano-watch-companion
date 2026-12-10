@@ -39,7 +39,10 @@ public class WatchEngineTests
 
         capture.NextCapture = new byte[] { 250, 250, 250 };
         var second = await engine.EvaluateOnceAsync(rules.Rules[0]);
-        Assert.True(second.Matched);
+        Assert.False(second.Matched);
+
+        var third = await engine.EvaluateOnceAsync(rules.Rules[0]);
+        Assert.True(third.Matched);
     }
 
     [Fact]
@@ -76,6 +79,7 @@ public class WatchEngineTests
         _ = await engine.EvaluateOnceAsync(rule);
         capture.NextCapture = new byte[] { 200, 200, 200 };
         _ = await engine.EvaluateOnceAsync(rule);
+        _ = await engine.EvaluateOnceAsync(rule);
 
         Assert.NotNull(seen);
         Assert.Equal("r3", seen!.RuleId);
@@ -99,6 +103,7 @@ public class WatchEngineTests
             monitors,
             diagnostics,
             new FakeOcrService(),
-            evaluators);
+            evaluators,
+            new FakeRegionChangeAnalyzer());
     }
 }

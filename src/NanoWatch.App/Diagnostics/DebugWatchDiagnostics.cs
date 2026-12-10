@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text;
+using NanoWatch.Application.Rules;
 using NanoWatch.Domain.Abstractions;
 
 namespace NanoWatch.App.Diagnostics;
@@ -86,7 +87,10 @@ public sealed class DebugWatchDiagnostics : IWatchDiagnostics
 
     public void LogMatch(string ruleName, string monitorId, string summary)
     {
-        Log($"ALERT · {ruleName}: {summary}");
+        var line = OutlookWatchLabels.IsNewMailAlert(summary)
+            ? summary
+            : $"{ruleName}: {summary}";
+        Log($"ALERT · {line}");
     }
 
     public string BuildDisplayText()

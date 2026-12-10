@@ -1,8 +1,10 @@
 ﻿using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using NanoWatch.Domain.Models;
+using System.Windows.Media.Animation;
 using NanoWatch.Domain.Monitors;
 using NanoWatch.Overlay.Win32;
 
@@ -141,6 +143,8 @@ public partial class BorderOverlayWindow : Window
         Top = monitor.Y;
         Width = monitor.Width;
         Height = monitor.Height;
+        var rightInset = Math.Max(6, monitor.Width * 0.05);
+        LabelChrome.Margin = new Thickness(0, 0, rightInset, 0);
     }
 
     private bool _labelSuppressed;
@@ -149,6 +153,89 @@ public partial class BorderOverlayWindow : Window
     {
         _labelSuppressed = suppressed;
         ApplyLabelVisibility();
+    }
+
+    public bool HasCapturePreview => CapturePreviewHost.Children.Count > 0;
+
+    public void SetCaptureSuppressed(bool suppressed)
+    {
+        // Only hide the debug capture-area preview during BitBlt. Hiding the animated border
+        // caused a visible black flicker every poll; inset capture keeps the border outside the crop.
+        if (suppressed && CapturePreviewHost.Children.Count == 0)
+        {
+            return;
+        }
+
+        CapturePreviewHost.Opacity = suppressed ? 0 : 1;
+    }
+
+    public void SetCapturePreview(IReadOnlyList<CaptureRegionOverlayItem> hints)
+    {
+        CapturePreviewHost.Children.Clear();
+        if (hints.Count == 0)
+        {
+            return;
+        }
+
+        var mw = Width > 0 ? Width : ActualWidth;
+        var mh = Height > 0 ? Height : ActualHeight;
+
+        foreach (var hint in hints.Where(h => h.Kind == CaptureRegionOverlayKind.Primary))
+        {
+            var shade = new SolidColorBrush(Color.FromArgb(0x44, 0, 0, 0));
+            AddPreviewShade(shade, 0, 0, mw, hint.Y);
+            AddPreviewShade(shade, 0, hint.Y + hint.Height, mw, mh - hint.Y - hint.Height);
+            AddPreviewShade(shade, 0, hint.Y, hint.X, hint.Height);
+            AddPreviewShade(shade, hint.X + hint.Width, hint.Y, mw - hint.X - hint.Width, hint.Height);
+        }
+
+        foreach (var hint in hints)
+        {
+            var stroke = hint.Kind switch
+            {
+                CaptureRegionOverlayKind.Secondary => Color.FromArgb(0x99, 0xCC, 0x66, 0xCC),
+                CaptureRegionOverlayKind.Gate => Color.FromArgb(0x99, 0xCC, 0xAA, 0x44),
+                _ => Color.FromArgb(0xAA, 0x5A, 0xB8, 0x78),
+            };
+
+            var rect = new Rectangle
+            {
+                Width = hint.Width,
+                Height = hint.Height,
+                Stroke = new SolidColorBrush(stroke),
+                StrokeThickness = hint.Kind == CaptureRegionOverlayKind.Primary ? 2 : 1.5,
+                Fill = new SolidColorBrush(Color.FromArgb(0x18, stroke.R, stroke.G, stroke.B)),
+            };
+            Canvas.SetLeft(rect, hint.X);
+            Canvas.SetTop(rect, hint.Y);
+            CapturePreviewHost.Children.Add(rect);
+
+            var tag = new TextBlock
+            {
+                Text = hint.Label,
+                FontSize = 10,
+                FontWeight = FontWeights.Normal,
+                Foreground = new SolidColorBrush(Color.FromRgb(0xD8, 0xF0, 0xE4)),
+                Background = new SolidColorBrush(Color.FromArgb(0x99, 0x18, 0x28, 0x22)),
+                Padding = new Thickness(5, 2, 5, 2),
+            };
+            Canvas.SetLeft(tag, hint.X + 4);
+            Canvas.SetTop(tag, hint.Y + 4);
+            CapturePreviewHost.Children.Add(tag);
+        }
+    }
+
+    private void AddPreviewShade(Brush brush, double x, double y, double w, double h)
+    {
+        if (w <= 0 || h <= 0)
+        {
+            return;
+        }
+
+        var band = new Rectangle { Width = w, Height = h, Fill = brush };
+        Canvas.SetLeft(band, x);
+        Canvas.SetTop(band, y);
+        CapturePreviewHost.Children.Insert(0, band);
     }
 
     public void SetVisualState(OverlayVisualState state, bool showLabel)
@@ -172,10 +259,13 @@ public partial class BorderOverlayWindow : Window
         void Apply()
         {
             var handle = new WindowInteropHelper(this).Handle;
-            if (handle != IntPtr.Zero)
+            if (handle == IntPtr.Zero)
             {
-                NativeMethods.SetClickThrough(handle, enabled);
+                return;
             }
+
+            NativeMethods.SetExcludeFromScreenCapture(handle, exclude: true);
+            NativeMethods.SetClickThrough(handle, enabled);
         }
 
         if (new WindowInteropHelper(this).Handle == IntPtr.Zero)

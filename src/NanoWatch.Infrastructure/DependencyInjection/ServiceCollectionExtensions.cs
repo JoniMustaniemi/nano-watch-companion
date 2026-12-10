@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using NanoWatch.Domain.Abstractions;
 using NanoWatch.Infrastructure.Capture;
+using NanoWatch.Infrastructure.Imaging;
 using NanoWatch.Infrastructure.Email;
 using NanoWatch.Infrastructure.Monitors;
 using NanoWatch.Infrastructure.Nano;
@@ -17,6 +18,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IRuleStore, RuleStore>();
         services.AddSingleton<IEventQueueStore, EventQueueStore>();
         services.AddSingleton<INanoApiClient, NanoApiClient>();
+        services.AddSingleton<IRegionChangeAnalyzer, PngRegionChangeAnalyzer>();
         services.AddSingleton<IScreenCapture, GdiScreenCapture>();
         services.AddSingleton<IWindowRegionCapture, Win32WindowRegionCapture>();
         services.AddSingleton<IMonitorProvider, WinFormsMonitorProvider>();

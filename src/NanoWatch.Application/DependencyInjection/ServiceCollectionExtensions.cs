@@ -16,7 +16,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IWatchConditionEvaluator, RegionChangedEvaluator>();
         services.AddSingleton<IWatchConditionEvaluator, TextContainsEvaluator>();
         services.AddSingleton<IWatchConditionEvaluator, ForegroundTitleEvaluator>();
-        services.AddSingleton<IWatchConditionEvaluator, OutlookVisualNewMailEvaluator>();
+        services.AddSingleton<IWatchConditionEvaluator, OutlookEmptyInboxEvaluator>();
         return services;
     }
 }

@@ -9,6 +9,9 @@ public sealed class AppConfig
     public bool SendThumbnailOnMatch { get; set; }
     public int HeartbeatIntervalSeconds { get; set; } = 60;
     public bool ShowNanoLabelOnBorder { get; set; } = true;
+
+    /// <summary>Draw rule capture rectangles on the watching border (debug).</summary>
+    public bool ShowCaptureRegionOverlay { get; set; } = true;
     public List<string> ActiveMonitorIds { get; set; } = new();
     public bool Paused { get; set; }
     public bool FirstRunCompleted { get; set; }

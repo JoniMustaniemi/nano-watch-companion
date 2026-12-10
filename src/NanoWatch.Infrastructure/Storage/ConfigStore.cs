@@ -19,6 +19,10 @@ public sealed class ConfigStore : IConfigStore
 
         var json = File.ReadAllText(AppPaths.ConfigPath);
         var config = JsonSerializer.Deserialize<AppConfig>(json, NanoJsonOptions.Storage) ?? new AppConfig();
+        if (!json.Contains("ShowCaptureRegionOverlay", StringComparison.OrdinalIgnoreCase))
+        {
+            config.ShowCaptureRegionOverlay = true;
+        }
         config.NanoApiKey = SecretProtector.Unprotect(config.NanoApiKeyProtected);
         config.MatchEmailPassword = SecretProtector.Unprotect(config.MatchEmailPasswordProtected);
         return config;
@@ -28,7 +32,17 @@ public sealed class ConfigStore : IConfigStore
     {
         AppPaths.EnsureDataRoot();
         config.NanoApiKeyProtected = SecretProtector.Protect(config.NanoApiKey);
-        config.MatchEmailPasswordProtected = SecretProtector.Protect(config.MatchEmailPassword);
+        if (!string.IsNullOrEmpty(config.MatchEmailPassword))
+        {
+            config.MatchEmailPasswordProtected = SecretProtector.Protect(config.MatchEmailPassword);
+        }
+        else if (string.IsNullOrEmpty(config.MatchEmailPasswordProtected) && File.Exists(AppPaths.ConfigPath))
+        {
+            var existing = JsonSerializer.Deserialize<AppConfig>(
+                File.ReadAllText(AppPaths.ConfigPath),
+                NanoJsonOptions.Storage);
+            config.MatchEmailPasswordProtected = existing?.MatchEmailPasswordProtected;
+        }
         var json = JsonSerializer.Serialize(config, NanoJsonOptions.Storage);
         File.WriteAllText(AppPaths.ConfigPath, json);
     }

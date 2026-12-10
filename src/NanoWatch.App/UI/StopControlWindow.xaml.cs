@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using NanoWatch.App.Win32;
 using NanoWatch.Domain.Monitors;
 using NanoWatch.Infrastructure.Monitors;
 
@@ -49,19 +50,8 @@ public partial class StopControlWindow : Window
             return;
         }
 
-        PlaceBottomLeft();
-        RaiseTopmost();
-    }
-
-    private void PlaceBottomLeft()
-    {
-        var area = _anchorMonitor is not null
-            ? WinFormsMonitorProvider.GetWorkingArea(_anchorMonitor)
-            : System.Windows.Forms.Screen.PrimaryScreen?.WorkingArea
-              ?? new System.Drawing.Rectangle(0, 0, (int)SystemParameters.PrimaryScreenWidth, (int)SystemParameters.PrimaryScreenHeight);
-
-        Left = area.Left;
-        Top = area.Top + area.Height - ActualHeight;
+        ScreenPlacement.PlaceBottomLeftOfWorkingArea(this, _anchorMonitor);
+        TopmostWindowHelper.Raise(this);
     }
 
     private void OnStopClick(object sender, RoutedEventArgs e)
@@ -89,26 +79,10 @@ public partial class StopControlWindow : Window
         }
     }
 
-    private void RaiseTopmost()
-    {
-        var handle = new WindowInteropHelper(this).Handle;
-        if (handle != IntPtr.Zero)
-        {
-            _ = SetWindowPos(handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-        }
-    }
-
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        RaiseTopmost();
+        TopmostWindowHelper.Raise(this);
+        EnsurePlaced();
     }
-
-    private const int SWP_NOMOVE = 0x0002;
-    private const int SWP_NOSIZE = 0x0001;
-    private const int SWP_NOACTIVATE = 0x0010;
-    private static readonly IntPtr HWND_TOPMOST = new(-1);
-
-    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true, EntryPoint = "SetWindowPos")]
-    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
 }

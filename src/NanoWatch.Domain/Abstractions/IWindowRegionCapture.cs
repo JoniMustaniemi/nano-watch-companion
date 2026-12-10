@@ -13,4 +13,15 @@ public interface IWindowRegionCapture
         string windowTitleContains,
         NormalizedRect region,
         out byte[] pngBytes);
+
+    /// <summary>Monitor-relative pixel rect used for capture (window-mapped when possible, else screen fallback).</summary>
+    bool TryGetRegionOnMonitor(
+        MonitorInfo monitor,
+        string? windowTitleContains,
+        NormalizedRect region,
+        NormalizedRect screenFallback,
+        out int x,
+        out int y,
+        out int width,
+        out int height);
 }

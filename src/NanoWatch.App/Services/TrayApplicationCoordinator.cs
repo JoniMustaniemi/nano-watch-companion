@@ -2,15 +2,18 @@ using System.Drawing;
 using System.IO;
 using System.Windows;
 using System.Windows.Forms;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using NanoWatch.App.Assets;
 using NanoWatch.App.Hosting;
 using NanoWatch.App.UI;
 using NanoWatch.Application.Engine;
+using NanoWatch.Application.Rules;
 using NanoWatch.Application.Nano;
 using NanoWatch.Application.Session;
 using NanoWatch.Domain.Abstractions;
 using NanoWatch.Domain.Events;
+using NanoWatch.Domain.Models;
 using NanoWatch.Domain.Monitors;
 using NanoWatch.Infrastructure.Storage;
 using NanoWatch.Overlay;
@@ -31,13 +34,22 @@ public sealed class TrayApplicationCoordinator : IDisposable
     private readonly OverlayManager _overlay;
     private readonly WatchEngine _engine;
     private readonly MatchNotificationHandler _matchHandler;
+    private readonly CaptureRegionDebugMapper _captureRegionMapper;
     private NotifyIcon? _tray;
     private Icon? _trayIcon;
     private DebugWindow? _debugWindow;
     private StopControlWindow? _stopControl;
+    private MonitoringStatusWindow? _monitoringStatus;
     private ToolStripMenuItem? _pauseItem;
+    private IReadOnlyList<WatchRule>? _rulesOverlayPreview;
+    private bool _forceCaptureOverlayForRulesEditor;
     private ToolStripMenuItem? _statusItem;
     private ToolStripMenuItem? _debugItem;
+    private DispatcherTimer? _captureOverlayTimer;
+    private DispatcherTimer? _captureRegionsPinTimer;
+    private DateTimeOffset? _captureRegionsPinUntil;
+    private IReadOnlyList<string>? _captureRegionsPinRuleIds;
+    private bool _captureOverlayHintLogged;
 
     public TrayApplicationCoordinator(
         IConfigStore configStore,
@@ -49,7 +61,8 @@ public sealed class TrayApplicationCoordinator : IDisposable
         WatchSession session,
         OverlayManager overlay,
         WatchEngine engine,
-        MatchNotificationHandler matchHandler)
+        MatchNotificationHandler matchHandler,
+        CaptureRegionDebugMapper captureRegionMapper)
     {
         _configStore = configStore;
         _ruleStore = ruleStore;
@@ -61,12 +74,14 @@ public sealed class TrayApplicationCoordinator : IDisposable
         _overlay = overlay;
         _engine = engine;
         _matchHandler = matchHandler;
+        _captureRegionMapper = captureRegionMapper;
     }
 
     public void Initialize(WpfApplication application)
     {
         _appState.Config = _configStore.Load();
         _overlay.SetShowLabel(_appState.Config.ShowNanoLabelOnBorder);
+        _overlay.SetShowCaptureRegions(_appState.Config.ShowCaptureRegionOverlay);
         SyncDebugSummaries();
         _diagnostics.Log(
             _appState.Config.LocalOnlyMode
@@ -75,6 +90,8 @@ public sealed class TrayApplicationCoordinator : IDisposable
         _engine.MatchDetected += OnMatchDetected;
         _stopControl = new StopControlWindow();
         _stopControl.StopConfirmed += () => StopWatching();
+        _monitoringStatus = new MonitoringStatusWindow();
+        _monitoringStatus.CaptureRegionsPreviewRequested += PinCaptureRegionsPreview;
         BuildTray();
         SyncDebugPanel();
 
@@ -92,7 +109,18 @@ public sealed class TrayApplicationCoordinator : IDisposable
             }
         }
 
+        StartCaptureOverlayRefreshTimer();
         application.Exit += (_, _) => Dispose();
+    }
+
+    private void StartCaptureOverlayRefreshTimer()
+    {
+        _captureOverlayTimer = new DispatcherTimer(DispatcherPriority.Background, WpfApplication.Current.Dispatcher)
+        {
+            Interval = TimeSpan.FromSeconds(2),
+        };
+        _captureOverlayTimer.Tick += (_, _) => RefreshCaptureRegionOverlays();
+        _captureOverlayTimer.Start();
     }
 
     private void BuildTray()
@@ -210,6 +238,7 @@ public sealed class TrayApplicationCoordinator : IDisposable
         {
             _appState.Config = dialog.SavedConfig;
             _overlay.SetShowLabel(_appState.Config.ShowNanoLabelOnBorder);
+            _overlay.SetShowCaptureRegions(_appState.Config.ShowCaptureRegionOverlay);
             SyncDebugSummaries();
             SyncDebugPanel();
             if (_debugItem is not null)
@@ -221,6 +250,7 @@ public sealed class TrayApplicationCoordinator : IDisposable
             {
                 _overlay.ShowWatching(
                     _monitors.List().Where(m => _session.MonitorIds.Contains(m.Id)));
+                RefreshCaptureRegionOverlays();
             }
 
             _matchHandler.ReplayIfNetworkingEnabled();
@@ -233,8 +263,53 @@ public sealed class TrayApplicationCoordinator : IDisposable
         var dialog = new RulesSettingsWindow(
             services.GetRequiredService<IRuleStore>(),
             _monitors,
-            _ruleBootstrap);
-        dialog.ShowDialog();
+            _ruleBootstrap,
+            onCapturePreviewChanged: SetRulesOverlayPreview,
+            onCapturePreviewEnded: ClearRulesOverlayPreview,
+            configStore: _configStore);
+        try
+        {
+            if (dialog.ShowDialog() == true && dialog.Saved)
+            {
+                ClearRulesOverlayPreview();
+                RefreshCaptureRegionOverlays();
+            }
+        }
+        finally
+        {
+            ClearRulesOverlayPreview();
+        }
+    }
+
+    private void SetRulesOverlayPreview(IReadOnlyList<WatchRule> rules)
+    {
+        if (_session.MonitorIds.Count == 0 || _appState.Config.Paused)
+        {
+            return;
+        }
+
+        if (!_forceCaptureOverlayForRulesEditor)
+        {
+            _forceCaptureOverlayForRulesEditor = true;
+            _overlay.SetShowCaptureRegions(true);
+        }
+
+        _rulesOverlayPreview = rules;
+        RefreshCaptureRegionOverlays();
+        RefreshMonitoringSummary();
+    }
+
+    private void ClearRulesOverlayPreview()
+    {
+        _rulesOverlayPreview = null;
+        if (!_forceCaptureOverlayForRulesEditor)
+        {
+            return;
+        }
+
+        _forceCaptureOverlayForRulesEditor = false;
+        RefreshCaptureRegionOverlays();
+        RefreshMonitoringSummary();
     }
 
     private void StartWatching(IEnumerable<string> monitorIds)
@@ -256,15 +331,28 @@ public sealed class TrayApplicationCoordinator : IDisposable
             return;
         }
 
-        if (_ruleBootstrap.EnsureRulesFileExists())
+        _ruleBootstrap.EnsureRulesFileExists();
+
+        if (!_ruleStore.Load().Any())
         {
-            _diagnostics.Log("Created empty rules.json — add rules in Watch rules…");
+            var defaultRule = WatchRuleTemplates.Create(
+                WatchRuleTemplateId.ScreenRegionChange,
+                monitors[0].Id);
+            _ruleStore.Save(new[] { defaultRule });
+            _diagnostics.Log("Added default screen region (inset) watch rule.");
         }
 
         _ruleBootstrap.RemoveLegacyWebsitePresets();
-        _ruleBootstrap.UpgradeOutlookVisualRules();
+        _ruleBootstrap.RemoveOutlookVisualMailRules();
+        if (_ruleBootstrap.UpgradeFullScreenRegionRulesToInset() > 0)
+        {
+            _diagnostics.Log("Updated screen region rules to tighter inset capture area.");
+        }
 
         _overlay.ShowWatching(monitors);
+        WpfApplication.Current.Dispatcher.BeginInvoke(
+            RefreshCaptureRegionOverlays,
+            DispatcherPriority.Loaded);
         _appState.Config.Paused = false;
         _configStore.Save(_appState.Config);
         if (!_engine.IsRunning)
@@ -287,6 +375,7 @@ public sealed class TrayApplicationCoordinator : IDisposable
         _session.MonitorIds.Clear();
         _session.State = WatchSessionState.Idle;
         _overlay.HideAll();
+        _overlay.ClearCaptureRegionHints();
         if (_engine.IsRunning)
         {
             _ = _engine.StopAsync();
@@ -347,6 +436,31 @@ public sealed class TrayApplicationCoordinator : IDisposable
         }
 
         _stopControl.SetActive(watching, anchor);
+        RefreshMonitoringSummary();
+    }
+
+    private void RefreshMonitoringSummary()
+    {
+        if (_monitoringStatus is null)
+        {
+            return;
+        }
+
+        var watching = _session.MonitorIds.Count > 0
+            && !_appState.Config.Paused
+            && _session.State == WatchSessionState.Watching;
+
+        if (!watching)
+        {
+            _monitoringStatus.SetActive(false, null, null);
+            return;
+        }
+
+        var anchor = _monitors.List().FirstOrDefault(m => _session.MonitorIds.Contains(m.Id));
+        var watched = _monitors.List().Where(m => _session.MonitorIds.Contains(m.Id)).ToList();
+        var rules = _rulesOverlayPreview ?? _ruleStore.Load();
+        var labelItems = WatchMonitoringSummary.BuildLabelItems(watched, rules, _monitors);
+        _monitoringStatus.SetActive(true, anchor, labelItems);
     }
 
     private void OnMatchDetected(WatchMatchEvent match) =>
@@ -379,6 +493,82 @@ public sealed class TrayApplicationCoordinator : IDisposable
             : $"Nano Watch — watching {count} display(s){local}";
     }
 
+    private void RefreshCaptureRegionOverlays()
+    {
+        if (_session.MonitorIds.Count == 0 || _appState.Config.Paused)
+        {
+            _overlay.ClearCaptureRegionHints();
+            return;
+        }
+
+        var monitors = _monitors.List().Where(m => _session.MonitorIds.Contains(m.Id)).ToList();
+        var rules = ActiveRulesForCaptureOverlay();
+        _overlay.SetShowCaptureRegions(ShouldShowCaptureRegions());
+        _overlay.UpdateCaptureRegionHints(
+            monitors,
+            monitor => _captureRegionMapper.ForMonitor(monitor, rules, monitors));
+
+        if (!_captureOverlayHintLogged && _appState.Config.ShowCaptureRegionOverlay && monitors.Count > 0)
+        {
+            var total = monitors.Sum(m => _captureRegionMapper.ForMonitor(m, rules, monitors).Count);
+            if (total == 0 && rules.Any(r => r.Enabled))
+            {
+                _diagnostics.Log("Capture overlay: no areas drawn — set each rule's Monitor to the display you're watching.");
+            }
+            else if (total > 0)
+            {
+                _diagnostics.Log($"Capture overlay: {total} area(s). Turn off in Nano settings if not needed.");
+            }
+
+            _captureOverlayHintLogged = true;
+        }
+
+        RefreshMonitoringSummary();
+    }
+
+    private bool ShouldShowCaptureRegions() =>
+        _forceCaptureOverlayForRulesEditor
+        || (_captureRegionsPinUntil is { } until && until > DateTimeOffset.UtcNow)
+        || _appState.Config.ShowCaptureRegionOverlay;
+
+    private IReadOnlyList<WatchRule> ActiveRulesForCaptureOverlay()
+    {
+        var rules = (_rulesOverlayPreview ?? _ruleStore.Load()).ToList();
+        if (_captureRegionsPinRuleIds is { Count: > 0 } pinIds)
+        {
+            return rules.Where(r => pinIds.Contains(r.Id, StringComparer.OrdinalIgnoreCase)).ToList();
+        }
+
+        return rules;
+    }
+
+    private void PinCaptureRegionsPreview(string ruleId)
+    {
+        if (_session.MonitorIds.Count == 0 || _appState.Config.Paused
+            || string.IsNullOrWhiteSpace(ruleId))
+        {
+            return;
+        }
+
+        _captureRegionsPinRuleIds = new[] { ruleId };
+        _captureRegionsPinUntil = DateTimeOffset.UtcNow.AddSeconds(5);
+        _captureRegionsPinTimer ??= new DispatcherTimer(DispatcherPriority.Background, WpfApplication.Current.Dispatcher);
+        _captureRegionsPinTimer.Stop();
+        _captureRegionsPinTimer.Interval = TimeSpan.FromSeconds(5);
+        _captureRegionsPinTimer.Tick -= OnCaptureRegionsPinElapsed;
+        _captureRegionsPinTimer.Tick += OnCaptureRegionsPinElapsed;
+        _captureRegionsPinTimer.Start();
+        RefreshCaptureRegionOverlays();
+    }
+
+    private void OnCaptureRegionsPinElapsed(object? sender, EventArgs e)
+    {
+        _captureRegionsPinTimer?.Stop();
+        _captureRegionsPinUntil = null;
+        _captureRegionsPinRuleIds = null;
+        RefreshCaptureRegionOverlays();
+    }
+
     private void ExitApp()
     {
         if (_engine.IsRunning)
@@ -399,6 +589,12 @@ public sealed class TrayApplicationCoordinator : IDisposable
             _stopControl = null;
         }
 
+        if (_monitoringStatus is not null)
+        {
+            _monitoringStatus.Close();
+            _monitoringStatus = null;
+        }
+
         if (_tray is not null)
         {
             _tray.Visible = false;
@@ -414,6 +610,13 @@ public sealed class TrayApplicationCoordinator : IDisposable
 
     public void Dispose()
     {
+        _captureOverlayTimer?.Stop();
+        _captureRegionsPinTimer?.Stop();
+        if (_monitoringStatus is not null)
+        {
+            _monitoringStatus.CaptureRegionsPreviewRequested -= PinCaptureRegionsPreview;
+        }
+
         _engine.MatchDetected -= OnMatchDetected;
         if (_tray is not null)
         {

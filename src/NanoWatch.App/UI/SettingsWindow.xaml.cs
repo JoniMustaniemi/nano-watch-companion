@@ -28,6 +28,7 @@ public partial class SettingsWindow : Window
         MatchToastCheck.IsChecked = config.ShowMatchToasts;
         ThumbnailCheck.IsChecked = config.SendThumbnailOnMatch;
         LabelCheck.IsChecked = config.ShowNanoLabelOnBorder;
+        CaptureRegionCheck.IsChecked = config.ShowCaptureRegionOverlay;
         ApiBaseBox.IsEnabled = !config.LocalOnlyMode;
         ApiKeyBox.IsEnabled = !config.LocalOnlyMode;
         SmtpHostBox.Text = string.IsNullOrWhiteSpace(config.MatchEmailSmtpHost) ? "smtp.gmail.com" : config.MatchEmailSmtpHost;
@@ -76,6 +77,7 @@ public partial class SettingsWindow : Window
     private async void OnTestEmailClick(object sender, RoutedEventArgs e)
     {
         ApplyFieldsToConfig();
+        _configStore.Save(_config);
         var to = EmailDefaultToBox.Text.Trim();
         if (string.IsNullOrEmpty(to))
         {
@@ -139,6 +141,7 @@ public partial class SettingsWindow : Window
         _config.ShowMatchToasts = MatchToastCheck.IsChecked == true;
         _config.SendThumbnailOnMatch = ThumbnailCheck.IsChecked == true;
         _config.ShowNanoLabelOnBorder = LabelCheck.IsChecked != false;
+        _config.ShowCaptureRegionOverlay = CaptureRegionCheck.IsChecked == true;
         _config.MatchEmailSmtpHost = string.IsNullOrWhiteSpace(SmtpHostBox.Text) ? "smtp.gmail.com" : SmtpHostBox.Text.Trim();
         _config.MatchEmailFrom = string.IsNullOrWhiteSpace(EmailFromBox.Text) ? null : EmailFromBox.Text.Trim();
         _config.MatchEmailDefaultTo = string.IsNullOrWhiteSpace(EmailDefaultToBox.Text) ? null : EmailDefaultToBox.Text.Trim();

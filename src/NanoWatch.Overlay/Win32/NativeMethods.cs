@@ -8,6 +8,7 @@ internal static class NativeMethods
     public const int WsExTransparent = 0x00000020;
     public const int WsExLayered = 0x00080000;
     public const int WsExToolWindow = 0x00000080;
+    public const uint WdaExcludeFromCapture = 0x00000011;
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLong")]
     private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
@@ -20,6 +21,21 @@ internal static class NativeMethods
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
     private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
+
+    /// <summary>Visible on screen, omitted from GDI/screen-capture APIs (Windows 10 2004+).</summary>
+    public static void SetExcludeFromScreenCapture(IntPtr hwnd, bool exclude)
+    {
+        try
+        {
+            _ = SetWindowDisplayAffinity(hwnd, exclude ? WdaExcludeFromCapture : 0);
+        }
+        catch (EntryPointNotFoundException)
+        {
+        }
+    }
 
     public static void SetClickThrough(IntPtr hwnd, bool enabled)
     {

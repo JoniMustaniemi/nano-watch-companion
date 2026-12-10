@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Mail;
-using System.Text;
+using System.Net.Mime;
 using NanoWatch.Domain.Abstractions;
 using NanoWatch.Domain.Events;
 using NanoWatch.Domain.Models;
@@ -15,60 +15,35 @@ public sealed class SmtpMatchEmailNotifier : IMatchEmailNotifier
         WatchRule rule,
         CancellationToken cancellationToken = default)
     {
-        if (!rule.EmailNotify)
+        if (MatchEmailConfiguration.TryGetBlockReason(config, rule, out _))
         {
             return false;
         }
 
-        var to = ResolveRecipient(config, rule);
-        if (string.IsNullOrWhiteSpace(to))
-        {
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(config.MatchEmailFrom)
-            || string.IsNullOrWhiteSpace(config.MatchEmailPassword)
-            || string.IsNullOrWhiteSpace(config.MatchEmailSmtpHost))
-        {
-            return false;
-        }
-
-        var host = config.MatchEmailSmtpHost.Trim();
+        var to = MatchEmailConfiguration.ResolveRecipient(config, rule)!;
+        var host = config.MatchEmailSmtpHost!.Trim();
         var port = config.MatchEmailSmtpPort > 0 ? config.MatchEmailSmtpPort : 587;
-        var from = config.MatchEmailFrom.Trim();
+        var from = config.MatchEmailFrom!.Trim();
 
-        var subject = $"Nano Watch: {match.RuleName}";
-        var body = new StringBuilder()
-            .AppendLine("Nano Watch detected a match for one of your watch rules.")
-            .AppendLine()
-            .AppendLine($"Rule: {match.RuleName}")
-            .AppendLine($"Summary: {match.Summary}")
-            .AppendLine($"Time (UTC): {match.At:u}")
-            .AppendLine()
-            .AppendLine("This is an automated message from Nano Watch on your PC.")
-            .ToString();
+        var subject = MatchEmailComposer.Subject(match);
+        var body = MatchEmailComposer.Body(match);
 
-        using var message = new MailMessage(from, to.Trim(), subject, body);
-        using var client = new SmtpClient(host, port)
+        using var message = new MailMessage(from, to, subject, body)
         {
-            EnableSsl = true,
-            Credentials = new NetworkCredential(from, config.MatchEmailPassword),
+            IsBodyHtml = false,
         };
 
-        await client.SendMailAsync(message, cancellationToken).ConfigureAwait(false);
-        return true;
-    }
-
-    private static string? ResolveRecipient(AppConfig config, WatchRule rule)
-    {
-        if (!string.IsNullOrWhiteSpace(rule.EmailNotifyTo))
+        if (config.SendThumbnailOnMatch
+            && match.ThumbnailPng is { Length: > 0 } png)
         {
-            return rule.EmailNotifyTo.Trim();
+            var stream = new MemoryStream(png);
+            var attachment = new Attachment(stream, "capture.png", MediaTypeNames.Image.Png);
+            message.Attachments.Add(attachment);
         }
 
-        return string.IsNullOrWhiteSpace(config.MatchEmailDefaultTo)
-            ? null
-            : config.MatchEmailDefaultTo.Trim();
+        using var client = CreateClient(host, port, from, config.MatchEmailPassword!);
+        await client.SendMailAsync(message, cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     public async Task SendTestAsync(AppConfig config, string to, CancellationToken cancellationToken = default)
@@ -82,7 +57,7 @@ public sealed class SmtpMatchEmailNotifier : IMatchEmailNotifier
             || string.IsNullOrWhiteSpace(config.MatchEmailPassword)
             || string.IsNullOrWhiteSpace(config.MatchEmailSmtpHost))
         {
-            throw new InvalidOperationException("Set SMTP host, Gmail address, and app password first.");
+            throw new InvalidOperationException("Set SMTP host, Gmail address, and app password first, then Save.");
         }
 
         var host = config.MatchEmailSmtpHost.Trim();
@@ -92,14 +67,19 @@ public sealed class SmtpMatchEmailNotifier : IMatchEmailNotifier
         using var message = new MailMessage(
             from,
             to.Trim(),
-            "Nano Watch — test email",
-            "If you received this, match alerts from Nano Watch can reach your inbox.");
-        using var client = new SmtpClient(host, port)
-        {
-            EnableSsl = true,
-            Credentials = new NetworkCredential(from, config.MatchEmailPassword),
-        };
-
+            MatchEmailComposer.TestSubject(),
+            MatchEmailComposer.TestBody());
+        using var client = CreateClient(host, port, from, config.MatchEmailPassword);
         await client.SendMailAsync(message, cancellationToken).ConfigureAwait(false);
     }
+
+    private static SmtpClient CreateClient(string host, int port, string from, string password) =>
+        new(host, port)
+        {
+            EnableSsl = true,
+            DeliveryMethod = SmtpDeliveryMethod.Network,
+            UseDefaultCredentials = false,
+            Credentials = new NetworkCredential(from, password),
+            Timeout = 30_000,
+        };
 }
