@@ -1,4 +1,4 @@
-﻿using NanoWatch.Core.Monitors;
+﻿using NanoWatch.Domain.Monitors;
 
 namespace NanoWatch.Overlay;
 
@@ -8,6 +8,14 @@ public sealed class OverlayManager
     private bool _showLabel = true;
 
     public void SetShowLabel(bool showLabel) => _showLabel = showLabel;
+
+    public void SetLabelSuppressed(string monitorId, bool suppressed)
+    {
+        if (_windows.TryGetValue(monitorId, out var window))
+        {
+            window.SetLabelSuppressed(suppressed);
+        }
+    }
 
     public void ShowWatching(IEnumerable<MonitorInfo> monitors, OverlayVisualState state = OverlayVisualState.Watching, string? setupMonitorId = null)
     {

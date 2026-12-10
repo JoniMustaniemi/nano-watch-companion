@@ -7,31 +7,129 @@
         ShowInTaskbar="False"
         Topmost="True"
         ResizeMode="NoResize"
-        IsHitTestVisible="False">
-  <Grid>
-    <Border x:Name="GlowBorder"
+        IsHitTestVisible="False"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True">
+  <Window.Resources>
+    <LinearGradientBrush x:Key="SweepOuterBrush" MappingMode="RelativeToBoundingBox" SpreadMethod="Repeat" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#00101820" Offset="0.00" />
+      <GradientStop Color="#002EE6DA" Offset="0.32" />
+      <GradientStop Color="#A02EE6DA" Offset="0.40" />
+      <GradientStop Color="#FFFFFFFF" Offset="0.44" />
+      <GradientStop Color="#FF5BFFE8" Offset="0.48" />
+      <GradientStop Color="#A02EE6DA" Offset="0.52" />
+      <GradientStop Color="#002EE6DA" Offset="0.60" />
+      <GradientStop Color="#00101820" Offset="1.00" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="SweepInnerBrush" MappingMode="RelativeToBoundingBox" SpreadMethod="Repeat" StartPoint="1,0" EndPoint="0,1">
+      <GradientStop Color="#00101820" Offset="0.00" />
+      <GradientStop Color="#402EE6DA" Offset="0.38" />
+      <GradientStop Color="#D07AF8EE" Offset="0.46" />
+      <GradientStop Color="#402EE6DA" Offset="0.54" />
+      <GradientStop Color="#00101820" Offset="1.00" />
+    </LinearGradientBrush>
+  </Window.Resources>
+
+  <Grid x:Name="Root">
+    <Rectangle x:Name="BloomRect"
+               Margin="1"
+               Stroke="#202EE6DA"
+               StrokeThickness="2"
+               Fill="Transparent">
+      <Rectangle.Effect>
+        <DropShadowEffect Color="#2EE6DA" BlurRadius="22" ShadowDepth="0" Opacity="0.45" />
+      </Rectangle.Effect>
+    </Rectangle>
+
+    <Border x:Name="SweepOuter"
             Margin="0"
-            CornerRadius="0"
-            BorderThickness="3"
-            Background="Transparent">
-      <Border.BorderBrush>
-        <LinearGradientBrush x:Name="SweepBrush" MappingMode="Absolute" SpreadMethod="Repeat" StartPoint="0,0" EndPoint="1,1">
+            BorderThickness="2.5"
+            Background="Transparent"
+            BorderBrush="{StaticResource SweepOuterBrush}" />
+
+    <Rectangle x:Name="DashOuter"
+               Margin="3"
+               Stroke="#662EE6DA"
+               StrokeThickness="2"
+               StrokeDashArray="16 5 4 5 8 52 3 90"
+               StrokeDashCap="Square"
+               StrokeLineJoin="Miter"
+               Fill="Transparent" />
+
+    <Border x:Name="SweepInner"
+            Margin="7"
+            BorderThickness="1.75"
+            Background="Transparent"
+            BorderBrush="{StaticResource SweepInnerBrush}" />
+
+    <Rectangle x:Name="DashInner"
+               Margin="11"
+               Stroke="#995BFFE8"
+               StrokeThickness="1.25"
+               StrokeDashArray="5 7 2 7 24 160"
+               StrokeDashCap="Round"
+               Fill="Transparent" />
+
+    <Rectangle x:Name="MicroRing"
+               Margin="16"
+               Stroke="#443D9A94"
+               StrokeThickness="1"
+               StrokeDashArray="1 4"
+               Fill="Transparent" />
+
+    <!-- Edge runners -->
+    <Border x:Name="RunnerTop" Height="4" VerticalAlignment="Top" Margin="56,1,56,0" Background="{x:Null}" Opacity="0.95" />
+    <Border x:Name="RunnerBottom" Height="4" VerticalAlignment="Bottom" Margin="56,0,56,1" Background="{x:Null}" Opacity="0.95" />
+    <Border x:Name="RunnerLeft" Width="4" HorizontalAlignment="Left" Margin="1,56,0,56" Background="{x:Null}" Opacity="0.95" />
+    <Border x:Name="RunnerRight" Width="4" HorizontalAlignment="Right" Margin="0,56,1,56" Background="{x:Null}" Opacity="0.95" />
+
+    <!-- Tick bands -->
+    <Rectangle x:Name="TickTop" Height="8" VerticalAlignment="Top" Margin="52,6,52,0" Opacity="0.4" />
+    <Rectangle x:Name="TickBottom" Height="8" VerticalAlignment="Bottom" Margin="52,0,52,6" Opacity="0.4" />
+    <Rectangle x:Name="TickLeft" Width="8" HorizontalAlignment="Left" Margin="6,52,0,52" Opacity="0.4" />
+    <Rectangle x:Name="TickRight" Width="8" HorizontalAlignment="Right" Margin="0,52,6,52" Opacity="0.4" />
+
+    <!-- Scan beam -->
+    <Border x:Name="ScanBeam"
+            Height="100"
+            VerticalAlignment="Top"
+            HorizontalAlignment="Stretch"
+            Margin="0"
+            Opacity="0.12"
+            IsHitTestVisible="False">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
           <GradientStop Color="#002EE6DA" Offset="0" />
-          <GradientStop Color="#AA2EE6DA" Offset="0.25" />
-          <GradientStop Color="#FF5BFFE8" Offset="0.5" />
-          <GradientStop Color="#AA2EE6DA" Offset="0.75" />
+          <GradientStop Color="#602EE6DA" Offset="0.35" />
+          <GradientStop Color="#A05BFFE8" Offset="0.5" />
+          <GradientStop Color="#602EE6DA" Offset="0.65" />
           <GradientStop Color="#002EE6DA" Offset="1" />
         </LinearGradientBrush>
-      </Border.BorderBrush>
+      </Border.Background>
     </Border>
-    <TextBlock x:Name="NanoLabel"
-               Text="NANO"
-               HorizontalAlignment="Right"
-               VerticalAlignment="Bottom"
-               Margin="0,0,14,10"
-               FontSize="11"
-               FontWeight="SemiBold"
-               Foreground="#CC5BFFE8"
-               Opacity="0.9" />
+
+    <Border x:Name="LabelChrome"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Margin="0,12,0,0"
+            Padding="14,8"
+            Background="#77081014"
+            BorderBrush="#5548B8B2"
+            BorderThickness="1"
+            CornerRadius="4">
+      <Border.Effect>
+        <DropShadowEffect Color="#2EE6DA" BlurRadius="8" ShadowDepth="0" Opacity="0.35" />
+      </Border.Effect>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+        <Ellipse x:Name="StatusDot" Width="8" Height="8" Margin="0,0,9,0" VerticalAlignment="Center" Fill="#FF2EE6DA" />
+        <TextBlock x:Name="NanoLabel"
+                   Text="Nano is watching"
+                   FontFamily="Segoe UI, Arial, sans-serif"
+                   FontSize="14"
+                   FontWeight="SemiBold"
+                   Foreground="#E0F5F2"
+                   Opacity="0.96" />
+      </StackPanel>
+    </Border>
   </Grid>
 </Window>

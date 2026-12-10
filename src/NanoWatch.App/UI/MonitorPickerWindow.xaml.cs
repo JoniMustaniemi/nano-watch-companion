@@ -1,6 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
-using NanoWatch.Core.Monitors;
+using NanoWatch.Domain.Monitors;
 
 namespace NanoWatch.App.UI;
 

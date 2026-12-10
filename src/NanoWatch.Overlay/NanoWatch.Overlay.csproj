@@ -7,6 +7,6 @@
     <RootNamespace>NanoWatch.Overlay</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\NanoWatch.Core\NanoWatch.Core.csproj" />
+    <ProjectReference Include="..\NanoWatch.Domain\NanoWatch.Domain.csproj" />
   </ItemGroup>
 </Project>

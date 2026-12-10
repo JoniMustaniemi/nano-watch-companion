@@ -1,73 +1,72 @@
-﻿# Nano Watch (companion)
+﻿# Nano Watch companion
 
-Windows companion for [Nano Core](https://github.com/JoniMustaniemi/nano-core). Run **NanoWatch.exe**, pick displays, and see an animated border on each watched monitor while Nano analyzes the screen locally.
+Windows tray app that puts an animated border on the displays you choose while Nano watches the screen locally (default: no Pi / HTTP).
 
-## Prerequisites
+## What you need
 
-- Windows 10/11
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (build) — desktop runtime 8.x is enough to **run** a published exe
+- Windows 10 or 11
+- [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) to run a published build  
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) only if you build from source
 
-## Build and run
+## Quick start (published app)
 
-```powershell
-cd C:\Users\musta\Desktop\Projects\nano-watch-companion
+From the repo root in **Git Bash**:
+
+```bash
+bash scripts/publish.sh
+bash scripts/create-desktop-shortcut.sh
+```
+
+Double-click **Nano Watch** on the desktop, or run:
+
+```bash
+bash scripts/start.sh
+```
+
+`start.sh` publishes first if `publish/NanoWatch.exe` is missing.
+
+## Daily use
+
+1. Launch the app (shortcut or `start.sh`). Icon appears in the system tray.
+2. If prompted, select one or more monitors → **Start watching**.
+3. Each chosen display gets a teal animated border and a top-center label: **Nano is watching**.
+4. **Stop** — use the small control at the bottom-left of the watched display (confirm to stop), or tray → **Stop watching**.
+5. Tray menu: pause/resume, change monitors, **Nano settings…**, **Watch rules…**, debug log, exit.
+
+Settings live under `%APPDATA%\NanoWatch\config.json`. Watch rules are edited in the UI (saved to `rules.json`).
+
+**Local-only mode** is on by default (no calls to Nano Core). Turn it off in **Nano settings…** when the Pi API is ready.
+
+### Watch rules (settings)
+
+Open **Nano settings… → Watch rules…** or tray **Watch rules…**.
+
+1. Pick a template under **Add** (e.g. **Outlook — new mail**).
+2. Choose the **monitor** where that app is shown.
+3. Adjust type-specific fields:
+   - **Outlook — new mail in list** — **visual only** (no Outlook API). Watches the mail list plus the **Saapuneet unread number**. Alerts when the list changes **and** that badge goes up. Keep Outlook open on the chosen monitor (not minimized); focus is not required. Tune the badge crop in Watch rules if OCR misses the number. This can still false-positive if you click around the list while the badge also changes.
+   - **Website text in bar** — OCR on the top strip; set **text to match** (e.g. `is.fi` or `a.com|b.com`).
+   - **Window title** — focused window title must contain your text (e.g. `Outlook`).
+   - **Screen region change** — any large visual change in the capture region.
+4. Set cooldown and toasts, then **Save**.
+
+Advanced: **Edit rules.json** in the rules window.
+
+## Build from source
+
+```bash
 dotnet build NanoWatch.sln -c Release
-dotnet run --project src\NanoWatch.App\NanoWatch.App.csproj -c Release
+dotnet run --project src/NanoWatch.App/NanoWatch.App.csproj -c Release
 ```
 
-Published single-folder exe:
+Use forward slashes in paths in Git Bash.
 
-```powershell
-dotnet publish src\NanoWatch.App\NanoWatch.App.csproj -c Release -r win-x64 --self-contained true -o publish
-.\publish\NanoWatch.exe
+Before rebuilding or `dotnet run` again, exit from the tray (**Exit**). A running instance locks DLLs and the build can fail.
+
+## Config path (Git Bash)
+
+```bash
+cd /c/Users/you/Desktop/Projects/nano-watch-companion
 ```
 
-## First test (local-only, no Nano)
-
-Defaults are tuned for safe local testing:
-
-- **Local-only mode** is on (`config.json`) — no HTTP to Nano Core.
-- **Debug log** window shows session/engine/Nano summary and per-rule evaluation lines (`MATCH` vs `ok`).
-
-```powershell
-dotnet run --project src\NanoWatch.App\NanoWatch.App.csproj -c Release
-```
-
-1. Pick a monitor → **Start watching** — teal animated border on that display.
-2. Watch the debug window: engine polls; lines like `ok · …: No significant change.` until you change visible content.
-3. After a region change, expect `MATCH · …` and `>>> FIRED · …` (starter rule uses full-screen region change, ~20s cooldown).
-4. Tray: **Pause / Resume**, **Show debug log**, **Nano settings…** to turn off local-only when the Pi API exists.
-
-Config and rules: `%APPDATA%\NanoWatch\` (`config.json`, `rules.json`).
-
-## Usage
-
-1. Launch the app (tray icon).
-2. Select one or more monitors → **Start watching**.
-3. Animated teal border appears on each selected display; input passes through (click-through).
-4. Tray: pause/resume, change monitors, exit.
-
-## Repo layout
-
-| Project | Role |
-|---------|------|
-| `NanoWatch.App` | Tray + monitor picker (executable) |
-| `NanoWatch.Overlay` | Per-monitor animated border windows |
-| `NanoWatch.Core` | Monitors, capture, storage, Nano HTTP client |
-| `NanoWatch.Core.Tests` | Unit tests |
-
-## Nano Core API
-
-See [docs/watch-agent-api.md](docs/watch-agent-api.md) for Pi-side endpoints (not implemented in core yet).
-
-## MVP status
-
-- [x] Multi-monitor selection
-- [x] Animated watching border (click-through)
-- [x] Tray session pause/resume
-- [x] Starter `rules.json` + tray “Edit rules…”
-- [x] Region-change + OCR engine, cooldowns, local toast
-- [x] Local-only mode + on-screen debug log (first tests without Pi)
-- [x] POST events + offline queue replay (Nano API handoff; skipped when local-only)
-- [ ] Windows OCR for `text_contains` rules (stub returns empty until WinRT OCR is wired)
-- [ ] Rule editor UI + region picker (setup mode)
+Replace with your actual clone path.

@@ -1,15 +1,17 @@
 using System.Windows;
-using NanoWatch.Core.Nano;
-using NanoWatch.Core.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using NanoWatch.Domain.Abstractions;
+using NanoWatch.Domain.Models;
+using NanoWatch.Infrastructure.Storage;
 
 namespace NanoWatch.App.UI;
 
 public partial class SettingsWindow : Window
 {
-    private readonly ConfigStore _configStore;
+    private readonly IConfigStore _configStore;
     private AppConfig _config;
 
-    public SettingsWindow(ConfigStore configStore, AppConfig config)
+    public SettingsWindow(IConfigStore configStore, AppConfig config)
     {
         InitializeComponent();
         _configStore = configStore;
@@ -22,10 +24,20 @@ public partial class SettingsWindow : Window
 
         LocalOnlyCheck.IsChecked = config.LocalOnlyMode;
         DebugPanelCheck.IsChecked = config.ShowDebugPanel;
+        VerboseDebugCheck.IsChecked = config.VerboseDebugLog;
+        MatchToastCheck.IsChecked = config.ShowMatchToasts;
         ThumbnailCheck.IsChecked = config.SendThumbnailOnMatch;
         LabelCheck.IsChecked = config.ShowNanoLabelOnBorder;
         ApiBaseBox.IsEnabled = !config.LocalOnlyMode;
         ApiKeyBox.IsEnabled = !config.LocalOnlyMode;
+        SmtpHostBox.Text = string.IsNullOrWhiteSpace(config.MatchEmailSmtpHost) ? "smtp.gmail.com" : config.MatchEmailSmtpHost;
+        EmailFromBox.Text = config.MatchEmailFrom ?? "";
+        EmailDefaultToBox.Text = config.MatchEmailDefaultTo ?? "";
+        if (!string.IsNullOrEmpty(config.MatchEmailPassword))
+        {
+            EmailPasswordBox.Password = config.MatchEmailPassword;
+        }
+
         LocalOnlyCheck.Checked += (_, _) => SetNanoFieldsEnabled(false);
         LocalOnlyCheck.Unchecked += (_, _) => SetNanoFieldsEnabled(true);
     }
@@ -50,13 +62,60 @@ public partial class SettingsWindow : Window
                 MessageBoxImage.Information);
             return;
         }
-        using var client = new NanoApiClient();
+
+        var services = ((App)System.Windows.Application.Current).Services;
+        var client = services.GetRequiredService<INanoApiClient>();
         var ok = await client.HealthOkAsync(_config);
         System.Windows.MessageBox.Show(
             ok ? "Nano Core responded OK." : "Could not reach Nano Core. Check URL, key, and network.",
             "Nano Watch",
             MessageBoxButton.OK,
             ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+    }
+
+    private async void OnTestEmailClick(object sender, RoutedEventArgs e)
+    {
+        ApplyFieldsToConfig();
+        var to = EmailDefaultToBox.Text.Trim();
+        if (string.IsNullOrEmpty(to))
+        {
+            System.Windows.MessageBox.Show(
+                "Enter a default notify address (or use the address on the rule).",
+                "Nano Watch",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        var services = ((App)System.Windows.Application.Current).Services;
+        var notifier = services.GetRequiredService<IMatchEmailNotifier>();
+        try
+        {
+            await notifier.SendTestAsync(_config, to);
+            System.Windows.MessageBox.Show(
+                "Test email sent. Check your inbox (and spam).",
+                "Nano Watch",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show(
+                ex.Message,
+                "Nano Watch — test email failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnRulesClick(object sender, RoutedEventArgs e)
+    {
+        var services = ((App)System.Windows.Application.Current).Services;
+        var dialog = new RulesSettingsWindow(
+            services.GetRequiredService<IRuleStore>(),
+            services.GetRequiredService<IMonitorProvider>(),
+            services.GetRequiredService<RuleBootstrap>());
+        dialog.ShowDialog();
     }
 
     private void OnSaveClick(object sender, RoutedEventArgs e)
@@ -76,7 +135,17 @@ public partial class SettingsWindow : Window
         _config.NanoApiKey = string.IsNullOrEmpty(key) ? null : key;
         _config.LocalOnlyMode = LocalOnlyCheck.IsChecked != false;
         _config.ShowDebugPanel = DebugPanelCheck.IsChecked != false;
+        _config.VerboseDebugLog = VerboseDebugCheck.IsChecked == true;
+        _config.ShowMatchToasts = MatchToastCheck.IsChecked == true;
         _config.SendThumbnailOnMatch = ThumbnailCheck.IsChecked == true;
         _config.ShowNanoLabelOnBorder = LabelCheck.IsChecked != false;
+        _config.MatchEmailSmtpHost = string.IsNullOrWhiteSpace(SmtpHostBox.Text) ? "smtp.gmail.com" : SmtpHostBox.Text.Trim();
+        _config.MatchEmailFrom = string.IsNullOrWhiteSpace(EmailFromBox.Text) ? null : EmailFromBox.Text.Trim();
+        _config.MatchEmailDefaultTo = string.IsNullOrWhiteSpace(EmailDefaultToBox.Text) ? null : EmailDefaultToBox.Text.Trim();
+        var emailPass = EmailPasswordBox.Password.Trim();
+        if (!string.IsNullOrEmpty(emailPass))
+        {
+            _config.MatchEmailPassword = emailPass;
+        }
     }
 }

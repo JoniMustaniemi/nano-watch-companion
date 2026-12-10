@@ -1,18 +1,21 @@
 using System.Windows;
-using NanoWatch.Core.Diagnostics;
+using NanoWatch.Domain.Abstractions;
 
 namespace NanoWatch.App.UI;
 
 public partial class DebugWindow : Window
 {
-    public DebugWindow()
+    private readonly IWatchDiagnostics _diagnostics;
+
+    public DebugWindow(IWatchDiagnostics diagnostics)
     {
+        _diagnostics = diagnostics;
         InitializeComponent();
         Left = SystemParameters.WorkArea.Right - Width - 16;
         Top = SystemParameters.WorkArea.Top + 16;
         Refresh();
-        WatchDebugTrace.Instance.Changed += OnTraceChanged;
-        Closed += (_, _) => WatchDebugTrace.Instance.Changed -= OnTraceChanged;
+        _diagnostics.Changed += OnTraceChanged;
+        Closed += (_, _) => _diagnostics.Changed -= OnTraceChanged;
     }
 
     private void OnTraceChanged()
@@ -28,7 +31,7 @@ public partial class DebugWindow : Window
 
     private void Refresh()
     {
-        var text = WatchDebugTrace.Instance.BuildDisplayText();
+        var text = _diagnostics.BuildDisplayText();
         if (LogBox.Text == text)
         {
             return;

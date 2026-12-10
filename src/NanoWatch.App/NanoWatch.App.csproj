@@ -2,16 +2,20 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>NanoWatch</AssemblyName>
     <RootNamespace>NanoWatch.App</RootNamespace>
     <Version>0.1.0</Version>
+    <StartupObject>NanoWatch.App.Program</StartupObject>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\NanoWatch.Core\NanoWatch.Core.csproj" />
+    <ProjectReference Include="..\NanoWatch.Application\NanoWatch.Application.csproj" />
+    <ProjectReference Include="..\NanoWatch.Domain\NanoWatch.Domain.csproj" />
+    <ProjectReference Include="..\NanoWatch.Infrastructure\NanoWatch.Infrastructure.csproj" />
     <ProjectReference Include="..\NanoWatch.Overlay\NanoWatch.Overlay.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
   </ItemGroup>
 </Project>

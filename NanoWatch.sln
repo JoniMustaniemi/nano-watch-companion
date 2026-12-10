@@ -1,13 +1,23 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NanoWatch.Core", "src\NanoWatch.Core\NanoWatch.Core.csproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{E8A4F5B1-2C3D-4E5F-A6B7-C8D9E0F1A2B3}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NanoWatch.Overlay", "src\NanoWatch.Overlay\NanoWatch.Overlay.csproj", "{B2C3D4E5-F6A7-8901-BCDE-F12345678901}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{F9B5F6C2-3D4E-5F6A-B7C8-D9E0F1A2B3C4}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NanoWatch.App", "src\NanoWatch.App\NanoWatch.App.csproj", "{C3D4E5F6-A7B8-9012-CDEF-123456789012}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NanoWatch.Domain", "src\NanoWatch.Domain\NanoWatch.Domain.csproj", "{1A2B3C4D-5E6F-7081-92A3-B4C5D6E7F809}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NanoWatch.Core.Tests", "tests\NanoWatch.Core.Tests\NanoWatch.Core.Tests.csproj", "{D4E5F6A7-B8C9-0123-DEF0-234567890123}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NanoWatch.Application", "src\NanoWatch.Application\NanoWatch.Application.csproj", "{2B3C4D5E-6F70-8192-A3B4-C5D6E7F81920}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NanoWatch.Infrastructure", "src\NanoWatch.Infrastructure\NanoWatch.Infrastructure.csproj", "{3C4D5E6F-7081-92A3-B4C5-D6E7F8192031}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NanoWatch.Overlay", "src\NanoWatch.Overlay\NanoWatch.Overlay.csproj", "{4D5E6F70-8192-A3B4-C5D6-E7F819203142}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NanoWatch.App", "src\NanoWatch.App\NanoWatch.App.csproj", "{5E6F7081-92A3-B4C5-D6E7-F81920314253}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NanoWatch.Application.Tests", "tests\NanoWatch.Application.Tests\NanoWatch.Application.Tests.csproj", "{6F708192-A3B4-C5D6-E7F8-192031425364}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -15,21 +25,37 @@ Global
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}.Release|Any CPU.Build.0 = Release|Any CPU
-		{B2C3D4E5-F6A7-8901-BCDE-F12345678901}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{B2C3D4E5-F6A7-8901-BCDE-F12345678901}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{B2C3D4E5-F6A7-8901-BCDE-F12345678901}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{B2C3D4E5-F6A7-8901-BCDE-F12345678901}.Release|Any CPU.Build.0 = Release|Any CPU
-		{C3D4E5F6-A7B8-9012-CDEF-123456789012}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{C3D4E5F6-A7B8-9012-CDEF-123456789012}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{C3D4E5F6-A7B8-9012-CDEF-123456789012}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{C3D4E5F6-A7B8-9012-CDEF-123456789012}.Release|Any CPU.Build.0 = Release|Any CPU
-		{D4E5F6A7-B8C9-0123-DEF0-234567890123}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{D4E5F6A7-B8C9-0123-DEF0-234567890123}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{D4E5F6A7-B8C9-0123-DEF0-234567890123}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{D4E5F6A7-B8C9-0123-DEF0-234567890123}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1A2B3C4D-5E6F-7081-92A3-B4C5D6E7F809}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1A2B3C4D-5E6F-7081-92A3-B4C5D6E7F809}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1A2B3C4D-5E6F-7081-92A3-B4C5D6E7F809}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1A2B3C4D-5E6F-7081-92A3-B4C5D6E7F809}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2B3C4D5E-6F70-8192-A3B4-C5D6E7F81920}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2B3C4D5E-6F70-8192-A3B4-C5D6E7F81920}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2B3C4D5E-6F70-8192-A3B4-C5D6E7F81920}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2B3C4D5E-6F70-8192-A3B4-C5D6E7F81920}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3C4D5E6F-7081-92A3-B4C5-D6E7F8192031}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3C4D5E6F-7081-92A3-B4C5-D6E7F8192031}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3C4D5E6F-7081-92A3-B4C5-D6E7F8192031}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3C4D5E6F-7081-92A3-B4C5-D6E7F8192031}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4D5E6F70-8192-A3B4-C5D6-E7F819203142}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4D5E6F70-8192-A3B4-C5D6-E7F819203142}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4D5E6F70-8192-A3B4-C5D6-E7F819203142}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4D5E6F70-8192-A3B4-C5D6-E7F819203142}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5E6F7081-92A3-B4C5-D6E7-F81920314253}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5E6F7081-92A3-B4C5-D6E7-F81920314253}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5E6F7081-92A3-B4C5-D6E7-F81920314253}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5E6F7081-92A3-B4C5-D6E7-F81920314253}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6F708192-A3B4-C5D6-E7F8-192031425364}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6F708192-A3B4-C5D6-E7F8-192031425364}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6F708192-A3B4-C5D6-E7F8-192031425364}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6F708192-A3B4-C5D6-E7F8-192031425364}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{1A2B3C4D-5E6F-7081-92A3-B4C5D6E7F809} = {E8A4F5B1-2C3D-4E5F-A6B7-C8D9E0F1A2B3}
+		{2B3C4D5E-6F70-8192-A3B4-C5D6E7F81920} = {E8A4F5B1-2C3D-4E5F-A6B7-C8D9E0F1A2B3}
+		{3C4D5E6F-7081-92A3-B4C5-D6E7F8192031} = {E8A4F5B1-2C3D-4E5F-A6B7-C8D9E0F1A2B3}
+		{4D5E6F70-8192-A3B4-C5D6-E7F819203142} = {E8A4F5B1-2C3D-4E5F-A6B7-C8D9E0F1A2B3}
+		{5E6F7081-92A3-B4C5-D6E7-F81920314253} = {E8A4F5B1-2C3D-4E5F-A6B7-C8D9E0F1A2B3}
+		{6F708192-A3B4-C5D6-E7F8-192031425364} = {F9B5F6C2-3D4E-5F6A-B7C8-D9E0F1A2B3C4}
 	EndGlobalSection
 EndGlobal
