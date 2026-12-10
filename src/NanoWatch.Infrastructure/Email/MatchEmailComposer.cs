@@ -6,7 +6,7 @@ public static class MatchEmailComposer
 {
     public static string Subject(WatchMatchEvent match)
     {
-        if (IsOutlookMail(match.Summary))
+        if (IsOutlookMail(match.Summary) || IsRegionChanged(match.Summary))
         {
             return "Mail from Nano";
         }
@@ -14,8 +14,15 @@ public static class MatchEmailComposer
         return string.IsNullOrWhiteSpace(match.Summary) ? "From Nano" : $"{match.Summary} from Nano";
     }
 
-    public static string Body(WatchMatchEvent match) =>
-        $"Hello.\n\n{LineFor(match.Summary)}\n\n— Nano";
+    public static string Body(WatchMatchEvent match)
+    {
+        if (IsRegionChanged(match.Summary))
+        {
+            return RegionChangedBody(match);
+        }
+
+        return $"Hello.\n\n{LineFor(match)}\n\n— Nano";
+    }
 
     public static string TestSubject() => "Nano — test";
 
@@ -28,8 +35,9 @@ public static class MatchEmailComposer
         — Nano
         """;
 
-    private static string LineFor(string? summary)
+    private static string LineFor(WatchMatchEvent match)
     {
+        var summary = match.Summary;
         if (string.IsNullOrWhiteSpace(summary))
         {
             return "Something on your screen shifted. You wanted to know. Here I am.";
@@ -40,14 +48,23 @@ public static class MatchEmailComposer
             return "There is mail. Your unread pile is no longer pretending to be empty.";
         }
 
-        if (summary.Contains("region", StringComparison.OrdinalIgnoreCase)
-            || summary.Contains("change", StringComparison.OrdinalIgnoreCase))
-        {
-            return "That thing you are watching on screen? It changed. You are welcome.";
-        }
-
         return $"{summary} — that is what I am seeing. You may proceed accordingly.";
     }
+
+    private static string RegionChangedBody(WatchMatchEvent match)
+    {
+        const string line = "Pixels shifted. You asked to be told.";
+        var label = match.RuleName?.Trim();
+        if (string.IsNullOrEmpty(label))
+        {
+            return $"Hello.\n\n{line}\n\n— Nano";
+        }
+
+        return $"Hello.\n\n{line}\n\nSource: {label}\n\n— Nano";
+    }
+
+    private static bool IsRegionChanged(string? summary) =>
+        string.Equals(summary?.Trim(), "Region changed.", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsOutlookMail(string? summary) =>
         !string.IsNullOrWhiteSpace(summary)
