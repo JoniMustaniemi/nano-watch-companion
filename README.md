@@ -1,82 +1,81 @@
-﻿# Nano Watch companion
+﻿# NanoWatch
 
-Windows tray app that puts an animated border on the displays you choose while Nano watches the screen locally (default: no Pi / HTTP).
+**A calm, visible companion on your desktop while Nano keeps an eye on what matters.**
 
-## What you need
+NanoWatch lives in the Windows system tray. You choose which displays to watch; each one gets a clear border so you always know monitoring is active. Behind that border, Nano runs the rules you define—watching parts of the screen and letting you know when something worth your attention happens.
 
-- Windows 10 or 11
-- [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) to run a published build  
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) only if you build from source
+No separate capture box to babysit. You stay at your keyboard; Nano does the staring.
 
-## Quick start (published app)
+---
 
-From the repo root in **Git Bash**:
+## What it does
 
-```bash
-bash scripts/publish.sh
-bash scripts/create-desktop-shortcut.sh
+| | |
+|---|---|
+| **Shows you it’s on** | Animated border and status on the monitors you pick |
+| **Watches with rules** | Mail, browser chrome, window focus, or “something changed here” |
+| **Stays local by default** | Works fully on your PC until you connect it to Nano Core |
+| **Reaches you your way** | Optional email when a rule fires, with a tone that’s short and human |
+
+```mermaid
+flowchart LR
+  You[You at the desk] --> Displays[Chosen displays]
+  Displays --> NanoWatch[NanoWatch]
+  NanoWatch --> Rules[Your rules]
+  Rules --> Alert[Toast or email]
+  Rules --> Core[Nano Core optional]
 ```
 
-Double-click **Nano Watch** on the desktop, or run:
+---
 
-```bash
-bash scripts/start.sh
-```
+## Watching in practice
 
-`start.sh` publishes first if `publish/NanoWatch.exe` is missing.
+When watching is on, you’ll see which rules are active along the edge of the screen. Names you give rules—*Message watcher*, *New message in Discord*, *Outlook — Mail*—are how you tell them apart at a glance. Tap a label to flash where that rule is looking on screen.
 
-## Daily use
+Stopping is deliberate: tray menu or the small stop control on the display, so you don’t kill monitoring by accident.
 
-1. Launch the app (shortcut or `start.sh`). Icon appears in the system tray.
-2. If prompted, select one or more monitors → **Start watching**.
-3. Each chosen display gets a teal animated border and a top-center label: **Nano is watching**.
-4. **Stop** — use the small control at the bottom-left of the watched display (confirm to stop), or tray → **Stop watching**.
-5. Tray menu: pause/resume, change monitors, **Nano settings…**, **Watch rules…**, debug log, exit.
+---
 
-Settings live under `%APPDATA%\NanoWatch\config.json`. Watch rules are edited in the UI (saved to `rules.json`).
+## The kinds of rules you can set
 
-**Local-only mode** is on by default (no calls to Nano Core). Turn it off in **Nano settings…** when the Pi API is ready.
+**Outlook — mail**  
+Watches the familiar “no unread messages” empty state. When real mail shows up in that view, Nano treats it as a match. Built for the unread filter experience in Outlook on the web or app.
 
-### Watch rules (settings)
+**Something on screen changed**  
+Draw a region (or use a sensible default inside the border). When that area looks meaningfully different—new message badge, status flip, dashboard tile—you get notified. Name the rule so you know *what* changed when the alert arrives.
 
-Open **Nano settings… → Watch rules…** or tray **Watch rules…**.
+**Text in the top of the screen**  
+Useful when a URL bar, tab strip, or header carries the signal you care about.
 
-1. Pick a template under **Add** (e.g. **Outlook — unread appeared**).
-2. Choose the **monitor** where that app is shown.
-3. Adjust type-specific fields:
-   - **Outlook — unread appeared** — OCR on the center of Outlook with the **Unread / Lukematon** filter. While “Ei lukemattomia viestejä” is visible the rule is armed; it alerts when that text disappears (new mail in the list).
-   - **Website text in bar** — OCR on the top strip; set **text to match** (e.g. `is.fi` or `a.com|b.com`).
-   - **Window title** — focused window title must contain your text (e.g. `Outlook`).
-   - **Screen region change** — any large visual change in the capture region.
-4. Set cooldown and toasts, then **Save**.
-5. Optional: enable **Email me when this rule matches** and set **Email to** (or a default in Nano settings).
+**Window title**  
+Fires when the frontmost window on that display has a title that matches what you typed—handy for “only when Outlook is actually in front.”
 
-### Match email (Gmail)
+Every rule can cool down between alerts so a lively animation doesn’t spam you.
 
-1. Create a [Google App Password](https://myaccount.google.com/apppasswords) for Mail.
-2. **Nano settings…** → **Match email (Gmail)**: SMTP host `smtp.gmail.com`, your Gmail address, app password, and **default notify address**.
-3. **Save**, then **Test email** to confirm delivery.
-4. In **Watch rules…**, check **Email me when this rule matches** on a rule (per-rule **Email to** overrides the default).
+---
 
-On match, Nano sends a short message (subject = alert text). Enable **Send thumbnail image on match** in Nano settings to attach a capture PNG.
+## When a rule matches
 
-Advanced: **Edit rules.json** in the rules window.
+Nano can whisper or shout—your choice.
 
-## Build from source
+- **On the PC** — optional tray notification and a detailed log while you’re tuning things.
+- **By email** — turn on “email me when this rule matches” per rule. Messages come **from Nano**: a simple subject like **Mail from Nano**, a brief body, and for screen watches a **Source:** line with the rule name you chose (`Message watcher`, `New message in ODOO`, etc.). Outlook mail uses its own short line about new mail; region watches use *Pixels shifted. You asked to be told.*
+- **To Nano Core** — when you’re past local-only mode and want events upstream for the rest of your Nano setup.
 
-```bash
-dotnet build NanoWatch.sln -c Release
-dotnet run --project src/NanoWatch.App/NanoWatch.App.csproj -c Release
-```
+You decide per rule what fires and how often.
 
-Use forward slashes in paths in Git Bash.
+---
 
-Before rebuilding or `dotnet run` again, exit from the tray (**Exit**). A running instance locks DLLs and the build can fail.
+## Local-first
 
-## Config path (Git Bash)
+Out of the box, NanoWatch does not phone home. Screen checks, OCR, and alerts all run on your machine. Connecting to Nano Core is an explicit settings change—API address, key, and turning off local-only when you’re ready.
 
-```bash
-cd /c/Users/you/Desktop/Projects/nano-watch-companion
-```
+Your rules and preferences live in your Windows user profile (`NanoWatch` under AppData). Treat screen regions like any sensitive workflow: only watch what you’re allowed to watch.
 
-Replace with your actual clone path.
+---
+
+## Why it exists
+
+NanoWatch is the piece that makes “Nano is watching” literal on Windows: visible borders, named rules, and alerts that name *what* you cared about—not a wall of technical logs. It’s meant to run for hours, fade into the background, and speak up when your rules say so.
+
+*Part of the Nano companion family.*
