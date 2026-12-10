@@ -1,4 +1,12 @@
-﻿# NanoWatch
+﻿# Nano Watch
+
+This repository is part of the **Nano** project, which spans three repos:
+
+| Project | What it is |
+|---------|------------|
+| [**Nano Core**](https://github.com/JoniMustaniemi/nano-core) | The assistant on your Raspberry Pi: chat, voice, timers, calendar, and the API other clients call. |
+| [**Nano UI**](https://github.com/JoniMustaniemi/nano-ui) | The browser front end for Nano Core on the Pi. |
+| [**Nano Watch**](https://github.com/JoniMustaniemi/nano-watch-companion) | **This repo.** Windows tray app: watch displays, run screen rules, optionally forward matches to Core. |
 
 **A calm, visible companion on your desktop while Nano Watch keeps an eye on what matters.**
 
@@ -69,9 +77,3 @@ Nano Watch is built to work on your PC without calling the cloud. Watching the s
 Linking to Nano Core is deliberate: you add the connection in **Nano Watch** settings and turn off local-only when you want matches to flow into the wider Nano setup.
 
 Your rules and preferences stay in your own Windows account. Only point Nano Watch at parts of the screen you are allowed to monitor.
-
----
-
-## Part of Nano
-
-Nano Watch is the Windows desktop piece of the **Nano UI** and **Nano Core** project: the on-screen presence, local watching, and optional bridge when you connect to Core.
