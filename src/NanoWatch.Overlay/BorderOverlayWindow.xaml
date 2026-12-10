@@ -1,0 +1,37 @@
+﻿<Window x:Class="NanoWatch.Overlay.BorderOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ResizeMode="NoResize"
+        IsHitTestVisible="False">
+  <Grid>
+    <Border x:Name="GlowBorder"
+            Margin="0"
+            CornerRadius="0"
+            BorderThickness="3"
+            Background="Transparent">
+      <Border.BorderBrush>
+        <LinearGradientBrush x:Name="SweepBrush" MappingMode="Absolute" SpreadMethod="Repeat" StartPoint="0,0" EndPoint="1,1">
+          <GradientStop Color="#002EE6DA" Offset="0" />
+          <GradientStop Color="#AA2EE6DA" Offset="0.25" />
+          <GradientStop Color="#FF5BFFE8" Offset="0.5" />
+          <GradientStop Color="#AA2EE6DA" Offset="0.75" />
+          <GradientStop Color="#002EE6DA" Offset="1" />
+        </LinearGradientBrush>
+      </Border.BorderBrush>
+    </Border>
+    <TextBlock x:Name="NanoLabel"
+               Text="NANO"
+               HorizontalAlignment="Right"
+               VerticalAlignment="Bottom"
+               Margin="0,0,14,10"
+               FontSize="11"
+               FontWeight="SemiBold"
+               Foreground="#CC5BFFE8"
+               Opacity="0.9" />
+  </Grid>
+</Window>

@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>NanoWatch</AssemblyName>
+    <RootNamespace>NanoWatch.App</RootNamespace>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NanoWatch.Core\NanoWatch.Core.csproj" />
+    <ProjectReference Include="..\NanoWatch.Overlay\NanoWatch.Overlay.csproj" />
+  </ItemGroup>
+</Project>
