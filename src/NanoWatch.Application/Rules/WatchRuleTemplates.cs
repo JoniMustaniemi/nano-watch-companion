@@ -13,6 +13,13 @@ public enum WatchRuleTemplateId
 
 public static class WatchRuleTemplates
 {
+    /// <summary>Templates offered in the rules UI (others remain for existing saved rules).</summary>
+    public static IReadOnlyList<WatchRuleTemplateId> AddableTemplateIds { get; } =
+    [
+        WatchRuleTemplateId.OutlookEmptyInbox,
+        WatchRuleTemplateId.ScreenRegionChange,
+    ];
+
     /// <summary>Outlook empty-unread message (center-right of reading pane).</summary>
     public static readonly NormalizedRect OutlookEmptyInboxCenter = new(0.46, 0.496, 0.40, 0.24);
 

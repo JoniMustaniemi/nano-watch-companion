@@ -54,7 +54,7 @@ public partial class RulesSettingsWindow : Window
         }
 
         ConditionBox.ItemsSource = Enum.GetValues<WatchConditionType>();
-        foreach (var id in Enum.GetValues<WatchRuleTemplateId>())
+        foreach (var id in WatchRuleTemplates.AddableTemplateIds)
         {
             TemplateBox.Items.Add(new TemplateItem(id));
         }

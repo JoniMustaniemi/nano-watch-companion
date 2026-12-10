@@ -2,80 +2,76 @@
 
 **A calm, visible companion on your desktop while Nano keeps an eye on what matters.**
 
-NanoWatch lives in the Windows system tray. You choose which displays to watch; each one gets a clear border so you always know monitoring is active. Behind that border, Nano runs the rules you define, watching parts of the screen and letting you know when something worth your attention happens.
+NanoWatch lives in the Windows system tray. You choose which displays to watch; each one gets a clear border so you always know monitoring is active. Behind that border, Nano runs the rules you define: watching the parts of the screen you care about and surfacing alerts when something changes.
 
-No separate capture box to babysit. You stay at your keyboard and Nano does the staring.
+You define what to watch once; Nano keeps watching while you work.
 
 ---
 
 ## What it does
 
-| | |
-|---|---|
-| **Shows you it’s on** | Animated border and status on the monitors you pick |
-| **Watches with rules** | Mail, browser chrome, window focus, or “something changed here” |
-| **Stays local by default** | Works fully on your PC until you connect it to Nano Core |
-| **Reaches you your way** | Optional email when a rule fires, with a tone that’s short and human |
-
-```mermaid
-flowchart LR
-  You[You at the desk] --> Displays[Chosen displays]
-  Displays --> NanoWatch[NanoWatch]
-  NanoWatch --> Rules[Your rules]
-  Rules --> Alert[Toast or email]
-  Rules --> Core[Nano Core optional]
-```
+- **Visible:** You always see which monitors are watched, from the border to the labels for active rules along the screen edge.
+- **Rules:** Each watch is a named rule with its own region and condition. This is not a single blanket screen recording.
+- **Local-first:** Matching stays on your machine until you turn off local-only mode and connect Nano Core.
+- **Notify:** Per rule you can use tray notes, **Mail from Nano**, forwarding to Core, or a mix. Cooldowns keep alerts worth opening.
 
 ---
 
 ## Watching in practice
 
-When watching is on, you’ll see which rules are active along the edge of the screen. Names you give rules—*Message watcher*, *New message in Discord*, *Outlook — Mail*—are how you tell them apart at a glance. Tap a label to flash where that rule is looking on screen.
+While a session is running, active rules show along the edge of the display. Name rules plainly (for example *Message watcher*, *New message in Discord*, or *Outlook - Mail*) so you can tell them apart at a glance. Select a label to briefly outline where that rule is looking.
 
-Stopping is deliberate: tray menu or the small stop control on the display, so you don’t kill monitoring by accident.
+To stop watching, use the tray menu or the stop control on the display. Both routes confirm first, so you do not end a session by mistake.
 
 ---
 
 ## The kinds of rules you can set
 
-**Outlook — mail**  
-Watches the familiar “no unread messages” empty state. When real mail shows up in that view, Nano treats it as a match. Built for the unread filter experience in Outlook on the web or app.
+Templates give you a starting point; you assign a monitor, adjust the watched area if needed, and save. Every rule can also cool down between alerts so busy animations do not repeat the same ping.
 
-**Something on screen changed**  
-Draw a region (or use a sensible default inside the border). When that area looks meaningfully different—new message badge, status flip, dashboard tile—you get notified. Name the rule so you know *what* changed when the alert arrives.
+### Outlook mail
 
-**Text in the top of the screen**  
-Useful when a URL bar, tab strip, or header carries the signal you care about.
+For the Outlook **unread** view (app or browser). Nano looks at the empty-inbox message in the reading pane (“No unread messages” and equivalents). While that message is showing, nothing fires. When it goes away because mail landed in the list, that is a match.
 
-**Window title**  
-Fires when the frontmost window on that display has a title that matches what you typed—handy for “only when Outlook is actually in front.”
+### Screen region change
 
-Every rule can cool down between alerts so a lively animation doesn’t spam you.
+For a fixed rectangle on the display: a chat badge, a status light, a ticket count, a player slot. You draw the region or start from the default inside the Nano border. A match means that patch of screen changed in a real way, not every small flicker. Name the rule something you will recognize in the status strip and in email.
 
 ---
 
 ## When a rule matches
 
-Nano can whisper or shout—your choice.
+Each rule decides how it reaches you and how long to wait before it can fire again. Channels are independent: you can log locally only, email only, or combine them.
 
-- **On the PC** — optional tray notification and a detailed log while you’re tuning things.
-- **By email** — turn on “email me when this rule matches” per rule. Messages come **from Nano**: a simple subject like **Mail from Nano**, a brief body, and for screen watches a **Source:** line with the rule name you chose (`Message watcher`, `New message in ODOO`, etc.). Outlook mail uses its own short line about new mail; region watches use *Pixels shifted. You asked to be told.*
-- **To Nano Core** — when you’re past local-only mode and want events upstream for the rest of your Nano setup.
+### On this PC
 
-You decide per rule what fires and how often.
+Optional tray notification, plus a debug log while you are setting regions and sensitivity.
+
+### Email
+
+Enable **Email me when this rule matches** on the rule (or set a default recipient in Nano settings). The subject is always **Mail from Nano**. The body is a few lines, signed by Nano.
+
+- **Outlook mail:** a short note that new unread mail showed up in the view you are watching.
+- **Screen region change:** *Pixels shifted. You asked to be told.* and a **Source:** line with the rule name you chose, such as *Message watcher* or *New message in Discord*.
+
+You can attach a capture image from Nano settings when you want the email to include a screenshot of what triggered the rule.
+
+### Nano Core
+
+When local-only mode is off and the rule allows it, the match is published upstream for the rest of your Nano setup.
 
 ---
 
-## Local-first
+## Local by default
 
-Out of the box, NanoWatch does not phone home. Screen checks, OCR, and alerts all run on your machine. Connecting to Nano Core is an explicit settings change—API address, key, and turning off local-only when you’re ready.
+NanoWatch is built to work on your PC without calling the cloud. Watching the screen, reading text where a rule needs it, and sending tray or email alerts all happen locally until you choose otherwise.
 
-Your rules and preferences live in your Windows user profile (`NanoWatch` under AppData). Treat screen regions like any sensitive workflow: only watch what you’re allowed to watch.
+Linking to Nano Core is deliberate: you add the connection in settings and turn off local-only when you want matches to flow into the wider Nano setup.
+
+Your rules and preferences stay in your own Windows account. Only point Nano at parts of the screen you are allowed to monitor.
 
 ---
 
-## Why it exists
+## Part of Nano
 
-NanoWatch is the piece that makes “Nano is watching” literal on Windows: visible borders, named rules, and alerts that name *what* you cared about—not a wall of technical logs. It’s meant to run for hours, fade into the background, and speak up when your rules say so.
-
-*Part of the Nano companion family.*
+NanoWatch is the Windows desktop piece of the **Nano UI** and **Nano Core** project: the on-screen presence, local watching, and optional bridge when you connect to Core.
