@@ -2,9 +2,9 @@
 
 **A calm, visible companion on your desktop while Nano keeps an eye on what matters.**
 
-NanoWatch lives in the Windows system tray. You choose which displays to watch; each one gets a clear border so you always know monitoring is active. Behind that border, Nano runs the rules you define—watching parts of the screen and letting you know when something worth your attention happens.
+NanoWatch lives in the Windows system tray. You choose which displays to watch; each one gets a clear border so you always know monitoring is active. Behind that border, Nano runs the rules you define, watching parts of the screen and letting you know when something worth your attention happens.
 
-No separate capture box to babysit. You stay at your keyboard; Nano does the staring.
+No separate capture box to babysit. You stay at your keyboard and Nano does the staring.
 
 ---
 
