@@ -52,20 +52,46 @@ public class MatchEmailComposerTests
     }
 
     [Fact]
-    public void Region_change_summary_uses_change_line()
+    public void Region_change_generic_body_with_source_line()
     {
         var match = new WatchMatchEvent
         {
             EventId = "e",
             RuleId = "r",
-            RuleName = "x",
+            RuleName = "New message in ODOO",
             MonitorId = "m",
-            Summary = "Region change detected",
+            Summary = "Region changed.",
+        };
+
+        Assert.Equal("Mail from Nano", MatchEmailComposer.Subject(match));
+        Assert.Equal(
+            """
+            Hello.
+
+            Pixels shifted. You asked to be told.
+
+            Source: New message in ODOO
+
+            — Nano
+            """,
+            MatchEmailComposer.Body(match));
+    }
+
+    [Fact]
+    public void Region_change_source_uses_rule_name_for_message_watcher()
+    {
+        var match = new WatchMatchEvent
+        {
+            EventId = "e",
+            RuleId = "r",
+            RuleName = "Message watcher",
+            MonitorId = "m",
+            Summary = "Region changed.",
         };
 
         var body = MatchEmailComposer.Body(match);
-        Assert.Contains("It changed", body);
-        Assert.Equal("Region change detected from Nano", MatchEmailComposer.Subject(match));
+        Assert.Contains("Source: Message watcher", body);
+        Assert.DoesNotContain("Message watcher spotted", body, StringComparison.Ordinal);
     }
 
     [Fact]
