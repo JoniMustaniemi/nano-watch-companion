@@ -31,6 +31,7 @@
   </Window.Resources>
 
   <Grid x:Name="Root">
+    <Grid x:Name="EffectsHost">
     <Rectangle x:Name="BloomRect"
                Margin="1"
                Stroke="#202EE6DA"
@@ -109,27 +110,31 @@
     </Border>
 
     <Border x:Name="LabelChrome"
-            HorizontalAlignment="Center"
+            HorizontalAlignment="Right"
             VerticalAlignment="Top"
-            Margin="0,12,0,0"
-            Padding="14,8"
-            Background="#77081014"
-            BorderBrush="#5548B8B2"
-            BorderThickness="1"
-            CornerRadius="4">
-      <Border.Effect>
-        <DropShadowEffect Color="#2EE6DA" BlurRadius="8" ShadowDepth="0" Opacity="0.35" />
-      </Border.Effect>
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-        <Ellipse x:Name="StatusDot" Width="8" Height="8" Margin="0,0,9,0" VerticalAlignment="Center" Fill="#FF2EE6DA" />
+            Margin="0,0,0,0"
+            Padding="6,2"
+            Background="#55061012"
+            BorderBrush="#882EE6DA"
+            BorderThickness="1,0,0,1"
+            CornerRadius="0">
+      <StackPanel Orientation="Horizontal">
+        <Ellipse x:Name="StatusDot" Width="4" Height="4" Margin="0,0,4,0" VerticalAlignment="Center" Fill="#FF2EE6DA" />
         <TextBlock x:Name="NanoLabel"
                    Text="Nano is watching"
                    FontFamily="Segoe UI, Arial, sans-serif"
-                   FontSize="14"
-                   FontWeight="SemiBold"
-                   Foreground="#E0F5F2"
-                   Opacity="0.96" />
+                   FontSize="10"
+                   FontWeight="Normal"
+                   Foreground="#B8EDE8"
+                   Opacity="0.92" />
       </StackPanel>
     </Border>
+    </Grid>
+
+    <Canvas x:Name="CapturePreviewHost"
+            Panel.ZIndex="500"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            IsHitTestVisible="False" />
   </Grid>
 </Window>

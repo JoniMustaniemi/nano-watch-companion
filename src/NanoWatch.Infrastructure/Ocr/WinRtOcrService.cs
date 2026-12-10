@@ -25,6 +25,8 @@ public sealed class WinRtOcrService : IOcrService
             return "";
         }
 
+        pngBytes = OcrPngUpscaler.UpscaleIfSmall(pngBytes);
+
         try
         {
             using var stream = new InMemoryRandomAccessStream();

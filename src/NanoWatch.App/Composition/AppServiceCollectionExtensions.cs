@@ -18,6 +18,7 @@ public static class AppServiceCollectionExtensions
         services.AddSingleton<IWatchDiagnostics, DebugWatchDiagnostics>();
         services.AddSingleton<OverlayManager>();
         services.AddSingleton<ICaptureOverlaySuppression, WpfCaptureOverlaySuppression>();
+        services.AddSingleton<CaptureRegionDebugMapper>();
         services.AddSingleton<TrayApplicationCoordinator>();
         services.AddSingleton<MatchNotificationHandler>();
         services.AddHostedService<NanoHeartbeatService>();

@@ -6,6 +6,6 @@ public enum WatchConditionType
     TextContains,
     ForegroundTitleContains,
 
-    /// <summary>Mail list pixels changed and unread badge digits increased (visual only).</summary>
-    OutlookVisualNewMail,
+    /// <summary>OCR: alert when the empty-inbox phrase disappears (Outlook unread filter view).</summary>
+    OutlookEmptyInboxCleared,
 }

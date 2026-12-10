@@ -6,7 +6,7 @@ public sealed class WatchRule
     public string Name { get; set; } = "Watch";
     public bool Enabled { get; set; } = true;
     public string MonitorId { get; set; } = "";
-    public NormalizedRect Region { get; set; } = NormalizedRect.Full;
+    public NormalizedRect Region { get; set; } = NormalizedRect.ScreenCaptureInset;
     public WatchConditionType ConditionType { get; set; } = WatchConditionType.RegionChanged;
     public string TextPattern { get; set; } = "";
     public bool CaseSensitive { get; set; }

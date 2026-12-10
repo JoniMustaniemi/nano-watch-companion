@@ -14,11 +14,12 @@ public sealed class WatchEngine : IAsyncDisposable
     private readonly IMonitorProvider _monitors;
     private readonly IWatchDiagnostics _diagnostics;
     private readonly IOcrService _ocr;
-    private readonly ICaptureOverlaySuppression? _overlaySuppression;
+    private readonly IRegionChangeAnalyzer _regionChangeAnalyzer;
     private readonly Dictionary<WatchConditionType, IWatchConditionEvaluator> _evaluators;
     private readonly CooldownTracker _cooldown = new();
     private readonly Dictionary<string, byte[]> _baselines = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
+    private readonly WatchEvaluationContext _evaluationContext;
     private CancellationTokenSource? _loopCts;
     private Task? _loopTask;
     private readonly HashSet<string> _skipNoticeLogged = new(StringComparer.OrdinalIgnoreCase);
@@ -34,7 +35,7 @@ public sealed class WatchEngine : IAsyncDisposable
         IWatchDiagnostics diagnostics,
         IOcrService ocr,
         IEnumerable<IWatchConditionEvaluator> evaluators,
-        ICaptureOverlaySuppression? overlaySuppression = null)
+        IRegionChangeAnalyzer regionChangeAnalyzer)
     {
         _capture = capture;
         _windowCapture = windowCapture;
@@ -42,8 +43,9 @@ public sealed class WatchEngine : IAsyncDisposable
         _monitors = monitors;
         _diagnostics = diagnostics;
         _ocr = ocr;
-        _overlaySuppression = overlaySuppression;
+        _regionChangeAnalyzer = regionChangeAnalyzer;
         _evaluators = evaluators.ToDictionary(e => e.ConditionType);
+        _evaluationContext = new WatchEvaluationContext(_cooldown, _baselines, _gate, _regionChangeAnalyzer);
     }
 
     public bool IsRunning => _loopTask is { IsCompleted: false };
@@ -102,14 +104,12 @@ public sealed class WatchEngine : IAsyncDisposable
             return WatchEvaluationResult.Fail("App window not found on monitor.");
         }
 
-        _ = TryCaptureDigits(rule, monitor, out var digits);
-        return await EvaluateRuleBytesAsync(rule, monitor, bytes, digits, forceNotify: true, cancellationToken)
+        return await EvaluateRuleBytesAsync(rule, monitor, bytes, forceNotify: true, cancellationToken, _evaluationContext)
             .ConfigureAwait(false);
     }
 
     private async Task RunLoopAsync(CancellationToken cancellationToken)
     {
-        var evalContext = new WatchEvaluationContext(_cooldown, _baselines, _gate);
         while (!cancellationToken.IsCancellationRequested)
         {
             var rules = _ruleStore.Load().Where(r => r.Enabled).ToList();
@@ -129,20 +129,14 @@ public sealed class WatchEngine : IAsyncDisposable
                 }
 
                 byte[] bytes;
-                byte[]? digits = null;
                 try
                 {
                     if (!TryCaptureRule(rule, monitor, out bytes))
                     {
                         LogOnce(
                             $"window:{rule.Id}",
-                            $"Problem · {rule.Name}: could not capture (is Outlook open on this display?)");
+                            $"Problem · {rule.Name}: could not capture (is the app window visible on this display?)");
                         continue;
-                    }
-
-                    if (TryCaptureDigits(rule, monitor, out var digitBytes))
-                    {
-                        digits = digitBytes;
                     }
                 }
                 catch (Exception ex)
@@ -152,7 +146,7 @@ public sealed class WatchEngine : IAsyncDisposable
                 }
 
                 var result = await EvaluateRuleBytesAsync(
-                        rule, monitor, bytes, digits, forceNotify: false, cancellationToken, evalContext)
+                        rule, monitor, bytes, forceNotify: false, cancellationToken, _evaluationContext)
                     .ConfigureAwait(false);
                 if (!result.Success)
                 {
@@ -190,23 +184,6 @@ public sealed class WatchEngine : IAsyncDisposable
     private bool TryCaptureRule(WatchRule rule, MonitorInfo monitor, out byte[] bytes) =>
         TryCaptureRegion(rule, monitor, rule.Region, rule.RegionScreenFallback, updateBinding: true, out bytes);
 
-    private bool TryCaptureDigits(WatchRule rule, MonitorInfo monitor, out byte[] bytes)
-    {
-        bytes = Array.Empty<byte>();
-        if (rule.DigitsRegion is not { Width: > 0, Height: > 0 })
-        {
-            return false;
-        }
-
-        return TryCaptureRegion(
-            rule,
-            monitor,
-            rule.DigitsRegion,
-            rule.DigitsRegionScreenFallback,
-            updateBinding: false,
-            out bytes);
-    }
-
     private bool TryCaptureRegion(
         WatchRule rule,
         MonitorInfo monitor,
@@ -242,8 +219,7 @@ public sealed class WatchEngine : IAsyncDisposable
             }
 
             var screenRegion = screenFallback is { Width: > 0, Height: > 0 } ? screenFallback : region;
-            using var suppressFallback = MaybeSuppressOverlayForScreenCapture(monitor, screenRegion);
-            var (fx, fy, fw, fh) = RegionMapper.ToPixelRect(screenRegion, monitor);
+            var (fx, fy, fw, fh) = RegionMapper.ToPixelRect(screenRegion, monitor, excludeOverlayChrome: true);
             bytes = _capture.CaptureRegion(monitor, fx, fy, fw, fh);
             return true;
         }
@@ -253,16 +229,10 @@ public sealed class WatchEngine : IAsyncDisposable
             _lastCaptureUsedWindowBinding = false;
         }
 
-        using var suppress = MaybeSuppressOverlayForScreenCapture(monitor, region);
-        var (x, y, w, h) = RegionMapper.ToPixelRect(region, monitor);
+        var (x, y, w, h) = RegionMapper.ToPixelRect(region, monitor, excludeOverlayChrome: true);
         bytes = _capture.CaptureRegion(monitor, x, y, w, h);
         return true;
     }
-
-    private IDisposable? MaybeSuppressOverlayForScreenCapture(MonitorInfo monitor, NormalizedRect screenRegion) =>
-        OverlayChromeOverlap.CaptureRegionMayIncludeOverlayLabel(screenRegion)
-            ? _overlaySuppression?.SuppressChromeForMonitor(monitor.Id)
-            : null;
 
     private static NormalizedRect ResolveGateRegion(WatchRule rule, bool usedWindowBinding)
     {
@@ -294,8 +264,7 @@ public sealed class WatchEngine : IAsyncDisposable
             return bytes.Length > 0;
         }
 
-        using var suppress = MaybeSuppressOverlayForScreenCapture(monitor, gateRegion);
-        var (x, y, w, h) = RegionMapper.ToPixelRect(gateRegion, monitor);
+        var (x, y, w, h) = RegionMapper.ToPixelRect(gateRegion, monitor, excludeOverlayChrome: true);
         bytes = _capture.CaptureRegion(monitor, x, y, w, h);
         return bytes.Length > 0;
     }
@@ -304,13 +273,11 @@ public sealed class WatchEngine : IAsyncDisposable
         WatchRule rule,
         MonitorInfo monitor,
         byte[] bytes,
-        byte[]? secondaryBytes,
         bool forceNotify,
         CancellationToken cancellationToken,
         WatchEvaluationContext? evalContext = null)
     {
-        evalContext ??= new WatchEvaluationContext(_cooldown, _baselines, _gate);
-        evalContext.SecondaryCapture = secondaryBytes;
+        evalContext ??= new WatchEvaluationContext(_cooldown, _baselines, _gate, _regionChangeAnalyzer);
 
         if (!_evaluators.TryGetValue(rule.ConditionType, out var evaluator))
         {

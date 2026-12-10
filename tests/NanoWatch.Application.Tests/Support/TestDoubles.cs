@@ -1,9 +1,17 @@
+using NanoWatch.Application.Engine;
 using NanoWatch.Domain.Abstractions;
 using NanoWatch.Domain.Models;
 using NanoWatch.Domain.Monitors;
 using NanoWatch.Domain.Nano;
 
 namespace NanoWatch.Application.Tests.Support;
+
+internal sealed class FakeRegionChangeAnalyzer : IRegionChangeAnalyzer
+{
+    public bool HasMeaningfulChange(ReadOnlySpan<byte> previousPng, ReadOnlySpan<byte> currentPng, double sensitivity) =>
+        !previousPng.SequenceEqual(currentPng)
+        && RegionChangeDetector.HasChanged(previousPng, currentPng, sensitivity);
+}
 
 internal sealed class FakeWindowRegionCapture : IWindowRegionCapture
 {
@@ -15,6 +23,20 @@ internal sealed class FakeWindowRegionCapture : IWindowRegionCapture
     {
         pngBytes = Array.Empty<byte>();
         return false;
+    }
+
+    public bool TryGetRegionOnMonitor(
+        MonitorInfo monitor,
+        string? windowTitleContains,
+        NormalizedRect region,
+        NormalizedRect screenFallback,
+        out int x,
+        out int y,
+        out int width,
+        out int height)
+    {
+        (x, y, width, height) = region.ToPixels(monitor.Width, monitor.Height);
+        return width > 0 && height > 0;
     }
 }
 

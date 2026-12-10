@@ -63,39 +63,6 @@
                    Text="Optional. Use | for alternatives. Leave empty to skip."/>
       </StackPanel>
 
-      <StackPanel x:Name="DigitsPanel" Visibility="Collapsed" Margin="0,0,0,8">
-        <TextBlock Text="Unread badge region (OCR digits)" Margin="0,0,0,4" TextWrapping="Wrap"/>
-        <TextBlock Foreground="#888" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,4"
-                   Text="Alerts only when the mail list changes and this number goes up. 0 width = list change only."/>
-        <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="8"/>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="8"/>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="8"/>
-            <ColumnDefinition Width="*"/>
-          </Grid.ColumnDefinitions>
-          <StackPanel>
-            <TextBlock Text="X" FontSize="11"/>
-            <TextBox x:Name="DigitsXBox"/>
-          </StackPanel>
-          <StackPanel Grid.Column="2">
-            <TextBlock Text="Y" FontSize="11"/>
-            <TextBox x:Name="DigitsYBox"/>
-          </StackPanel>
-          <StackPanel Grid.Column="4">
-            <TextBlock Text="Width" FontSize="11"/>
-            <TextBox x:Name="DigitsWBox"/>
-          </StackPanel>
-          <StackPanel Grid.Column="6">
-            <TextBlock Text="Height" FontSize="11"/>
-            <TextBox x:Name="DigitsHBox"/>
-          </StackPanel>
-        </Grid>
-      </StackPanel>
-
       <StackPanel x:Name="SensitivityPanel" Visibility="Collapsed" Margin="0,0,0,8">
         <TextBlock Text="Change sensitivity (higher = less sensitive)" Margin="0,0,0,4"/>
         <Slider x:Name="SensitivitySlider" Minimum="4" Maximum="40" TickFrequency="2" IsSnapToTickEnabled="True"/>
@@ -103,35 +70,56 @@
       </StackPanel>
 
       <TextBlock Text="Capture region preset" Margin="0,0,0,4"/>
-      <ComboBox x:Name="RegionPresetBox" Margin="0,0,0,8" SelectionChanged="OnRegionPresetChanged"/>
+      <ComboBox x:Name="RegionPresetBox" Margin="0,0,0,4" SelectionChanged="OnRegionPresetChanged"/>
+      <TextBlock x:Name="RegionHelpText" TextWrapping="Wrap" Foreground="#888" FontSize="10" Margin="0,0,0,6"
+                 Text="Drag to adjust the capture area (0–1 of the window or monitor). Green preview updates live while watching — Save when done."/>
 
-      <Grid x:Name="RegionCustomGrid" Margin="0,0,0,8" Visibility="Collapsed">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="8"/>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="8"/>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="8"/>
-          <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-        <StackPanel>
-          <TextBlock Text="X" FontSize="11"/>
-          <TextBox x:Name="RegionXBox"/>
-        </StackPanel>
-        <StackPanel Grid.Column="2">
-          <TextBlock Text="Y" FontSize="11"/>
-          <TextBox x:Name="RegionYBox"/>
-        </StackPanel>
-        <StackPanel Grid.Column="4">
-          <TextBlock Text="Width" FontSize="11"/>
-          <TextBox x:Name="RegionWBox"/>
-        </StackPanel>
-        <StackPanel Grid.Column="6">
-          <TextBlock Text="Height" FontSize="11"/>
-          <TextBox x:Name="RegionHBox"/>
-        </StackPanel>
-      </Grid>
+      <StackPanel x:Name="RegionCustomGrid" Margin="0,0,0,8">
+        <Grid Margin="0,0,0,6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="44"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="48"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="Left" VerticalAlignment="Center" FontSize="11"/>
+          <Slider x:Name="RegionXSlider" Grid.Column="1" Minimum="0" Maximum="1" Margin="8,0"/>
+          <TextBlock x:Name="RegionXLabel" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
+                     FontSize="11" Foreground="#888"/>
+        </Grid>
+        <Grid Margin="0,0,0,6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="44"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="48"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="Top" VerticalAlignment="Center" FontSize="11"/>
+          <Slider x:Name="RegionYSlider" Grid.Column="1" Minimum="0" Maximum="1" Margin="8,0"/>
+          <TextBlock x:Name="RegionYLabel" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
+                     FontSize="11" Foreground="#888"/>
+        </Grid>
+        <Grid Margin="0,0,0,6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="44"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="48"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="Width" VerticalAlignment="Center" FontSize="11"/>
+          <Slider x:Name="RegionWSlider" Grid.Column="1" Minimum="0.01" Maximum="1" Margin="8,0"/>
+          <TextBlock x:Name="RegionWLabel" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
+                     FontSize="11" Foreground="#888"/>
+        </Grid>
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="44"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="48"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="Height" VerticalAlignment="Center" FontSize="11"/>
+          <Slider x:Name="RegionHSlider" Grid.Column="1" Minimum="0.01" Maximum="1" Margin="8,0"/>
+          <TextBlock x:Name="RegionHLabel" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
+                     FontSize="11" Foreground="#888"/>
+        </Grid>
+      </StackPanel>
 
       <TextBlock Text="Cooldown (seconds between alerts)" Margin="0,0,0,4"/>
       <TextBox x:Name="CooldownBox" Width="80" HorizontalAlignment="Left" Margin="0,0,0,8"/>

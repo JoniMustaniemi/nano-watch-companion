@@ -1,40 +1,40 @@
+using NanoWatch.Application.Regions;
 using NanoWatch.Domain.Models;
 
 namespace NanoWatch.Application.Rules;
 
 public enum WatchRuleTemplateId
 {
-    OutlookNewMail,
+    ScreenRegionChange,
+    OutlookEmptyInbox,
     WebsiteTextInBar,
     ForegroundTitle,
-    ScreenRegionChange,
 }
 
 public static class WatchRuleTemplates
 {
-    public static readonly NormalizedRect OutlookMailList = new(0, 0.12, 0.42, 0.88);
-    public static readonly NormalizedRect OutlookSaapuneetBadge = new(0.01, 0.16, 0.13, 0.10);
+    /// <summary>Outlook empty-unread message (center-right of reading pane).</summary>
+    public static readonly NormalizedRect OutlookEmptyInboxCenter = new(0.46, 0.496, 0.40, 0.24);
+
+    /// <summary>Default monitor crop — inside Nano animated border.</summary>
+    public static readonly NormalizedRect ScreenCaptureInset = NormalizedRect.ScreenCaptureInset;
 
     public static WatchRule Create(WatchRuleTemplateId templateId, string monitorId)
     {
         return templateId switch
         {
-            WatchRuleTemplateId.OutlookNewMail => new WatchRule
+            WatchRuleTemplateId.OutlookEmptyInbox => new WatchRule
             {
-                Name = "Outlook — new mail in list",
+                Name = OutlookWatchLabels.NewMailAlert,
                 MonitorId = monitorId,
-                Region = OutlookMailList,
-                RegionScreenFallback = OutlookMailList,
-                DigitsRegion = OutlookSaapuneetBadge,
-                DigitsRegionScreenFallback = OutlookSaapuneetBadge,
-                ConditionType = WatchConditionType.OutlookVisualNewMail,
-                ChangeSensitivity = 9,
+                Region = OutlookEmptyInboxCenter,
+                RegionScreenFallback = OutlookEmptyInboxCenter,
+                ConditionType = WatchConditionType.OutlookEmptyInboxCleared,
+                TextPattern = "Ei lukemattomia viestejä|No unread messages",
                 CooldownSeconds = 45,
                 LocalToast = true,
                 NotifyNano = false,
-                EmailNotify = false,
-                EmailNotifyTo = "mustaniemijoni@gmail.com",
-                CaptureWindowTitleContains = "Outlook|Postilaatikko|Saapuneet|Inbox",
+                CaptureWindowTitleContains = "Outlook|Postilaatikko|Posti|Saapuneet|Inbox|mail",
             },
             WatchRuleTemplateId.WebsiteTextInBar => new WatchRule
             {
@@ -62,7 +62,8 @@ public static class WatchRuleTemplates
             {
                 Name = "Screen region change",
                 MonitorId = monitorId,
-                Region = NormalizedRect.Full,
+                Region = ScreenCaptureInset,
+                RegionScreenFallback = ScreenCaptureInset,
                 ConditionType = WatchConditionType.RegionChanged,
                 ChangeSensitivity = 14,
                 CooldownSeconds = 60,
@@ -75,8 +76,8 @@ public static class WatchRuleTemplates
 
     public static string Describe(WatchRuleTemplateId templateId) => templateId switch
     {
-        WatchRuleTemplateId.OutlookNewMail =>
-            "Visual only: watches the mail list and the Saapuneet unread number. Alerts when the list changes and that badge goes up. Outlook on this monitor, not minimized. Focus not required.",
+        WatchRuleTemplateId.OutlookEmptyInbox =>
+            "OCR on the center of Outlook (unread filter). Arms when “Ei lukemattomia viestejä” is visible; alerts when that message disappears.",
         WatchRuleTemplateId.WebsiteTextInBar =>
             "OCR on the top strip of the display. Match when text contains your pattern (use | for alternatives).",
         WatchRuleTemplateId.ForegroundTitle =>
