@@ -3,6 +3,7 @@ using NanoWatch.Domain.Abstractions;
 using NanoWatch.Infrastructure.Capture;
 using NanoWatch.Infrastructure.Imaging;
 using NanoWatch.Infrastructure.Email;
+using NanoWatch.Infrastructure.Ntfy;
 using NanoWatch.Infrastructure.Monitors;
 using NanoWatch.Infrastructure.Nano;
 using NanoWatch.Infrastructure.Ocr;
@@ -25,6 +26,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IOcrService, WinRtOcrService>();
         services.AddSingleton<RuleBootstrap>();
         services.AddSingleton<IMatchEmailNotifier, SmtpMatchEmailNotifier>();
+        services.AddSingleton<IMatchNtfyNotifier, HttpMatchNtfyNotifier>();
         return services;
     }
 }

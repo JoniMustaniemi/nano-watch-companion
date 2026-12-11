@@ -10,3 +10,9 @@ TestResults/
 coverage/
 *.DotSettings.user
 google_key.txt
+
+# Local Nano Watch data (secrets: ntfy topic, API keys, SMTP passwords)
+config.json
+rules.json
+event-queue.jsonl
+**/NanoWatch/

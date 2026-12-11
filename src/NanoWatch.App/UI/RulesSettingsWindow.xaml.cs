@@ -9,6 +9,7 @@ using NanoWatch.Domain.Abstractions;
 using NanoWatch.Domain.Models;
 using NanoWatch.Domain.Monitors;
 using NanoWatch.Infrastructure.Email;
+using NanoWatch.Infrastructure.Ntfy;
 using NanoWatch.Infrastructure.Storage;
 
 namespace NanoWatch.App.UI;
@@ -201,6 +202,16 @@ public partial class RulesSettingsWindow : Window
         EmailNotifyToBox.IsEnabled = EmailNotifyCheck.IsChecked == true;
     }
 
+    private void OnNtfyNotifyToggled(object sender, RoutedEventArgs e)
+    {
+        if (_loadingEditor)
+        {
+            return;
+        }
+
+        NtfyTopicBox.IsEnabled = NtfyNotifyCheck.IsChecked == true;
+    }
+
     private void OnConditionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingEditor)
@@ -306,6 +317,9 @@ public partial class RulesSettingsWindow : Window
             EmailNotifyCheck.IsChecked = rule.EmailNotify;
             EmailNotifyToBox.Text = rule.EmailNotifyTo ?? "";
             EmailNotifyToBox.IsEnabled = rule.EmailNotify;
+            NtfyNotifyCheck.IsChecked = rule.NtfyNotify;
+            NtfyTopicBox.Password = rule.NtfyTopic ?? "";
+            NtfyTopicBox.IsEnabled = rule.NtfyNotify;
             WindowCaptureTitleBox.Text = rule.CaptureWindowTitleContains ?? "";
             ReportOnlyIfPatternBox.Text = rule.ReportOnlyIfTextPattern ?? "";
             TextPatternBox.Text = rule.TextPattern;
@@ -494,6 +508,15 @@ public partial class RulesSettingsWindow : Window
                 MessageBoxImage.Information);
         }
 
+        if (rule.NtfyNotify && NtfyMatchConfiguration.TryGetBlockReason(_configStore.Load(), rule, out var ntfyBlock))
+        {
+            System.Windows.MessageBox.Show(
+                $"Ntfy notify is on for this rule, but ntfy is not fully set up yet: {ntfyBlock}",
+                "Nano Watch",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+
         return true;
     }
 
@@ -527,6 +550,9 @@ public partial class RulesSettingsWindow : Window
         rule.EmailNotify = EmailNotifyCheck.IsChecked == true;
         var emailTo = EmailNotifyToBox.Text.Trim();
         rule.EmailNotifyTo = string.IsNullOrEmpty(emailTo) ? null : emailTo;
+        rule.NtfyNotify = NtfyNotifyCheck.IsChecked == true;
+        var ntfyTopic = NtfyTopicBox.Password.Trim();
+        rule.NtfyTopic = string.IsNullOrEmpty(ntfyTopic) ? null : ntfyTopic;
         var windowTitle = WindowCaptureTitleBox.Text.Trim();
         rule.CaptureWindowTitleContains = string.IsNullOrEmpty(windowTitle) ? null : windowTitle;
         var gatePattern = ReportOnlyIfPatternBox.Text.Trim();
@@ -586,30 +612,7 @@ public partial class RulesSettingsWindow : Window
         Process.Start(new ProcessStartInfo(AppPaths.RulesPath) { UseShellExecute = true });
     }
 
-    private static WatchRule Clone(WatchRule r) => new()
-    {
-        Id = r.Id,
-        Name = r.Name,
-        Enabled = r.Enabled,
-        MonitorId = r.MonitorId,
-        Region = r.Region,
-        ConditionType = r.ConditionType,
-        TextPattern = r.TextPattern,
-        CaseSensitive = r.CaseSensitive,
-        ChangeSensitivity = r.ChangeSensitivity,
-        CooldownSeconds = r.CooldownSeconds,
-        NotifyNano = r.NotifyNano,
-        LocalToast = r.LocalToast,
-        EmailNotify = r.EmailNotify,
-        EmailNotifyTo = r.EmailNotifyTo,
-        CaptureWindowTitleContains = r.CaptureWindowTitleContains,
-        ReportOnlyIfTextPattern = r.ReportOnlyIfTextPattern,
-        ReportOnlyIfRegion = r.ReportOnlyIfRegion,
-        ReportOnlyIfScreenRegion = r.ReportOnlyIfScreenRegion,
-        RegionScreenFallback = r.RegionScreenFallback,
-        DigitsRegion = r.DigitsRegion,
-        DigitsRegionScreenFallback = r.DigitsRegionScreenFallback,
-    };
+    private static WatchRule Clone(WatchRule r) => r.Clone();
 
     private static bool RegionsEqual(NormalizedRect a, NormalizedRect b) =>
         Math.Abs(a.X - b.X) < 0.001

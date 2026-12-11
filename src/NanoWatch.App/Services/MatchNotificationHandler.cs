@@ -5,6 +5,7 @@ using NanoWatch.Domain.Abstractions;
 using NanoWatch.Domain.Events;
 using NanoWatch.Domain.Models;
 using NanoWatch.Infrastructure.Email;
+using NanoWatch.Infrastructure.Ntfy;
 
 namespace NanoWatch.App.Services;
 
@@ -14,6 +15,7 @@ public sealed class MatchNotificationHandler
     private readonly IConfigStore _configStore;
     private readonly IWatchEventPublisher _publisher;
     private readonly IMatchEmailNotifier _emailNotifier;
+    private readonly IMatchNtfyNotifier _ntfyNotifier;
     private readonly IWatchDiagnostics _diagnostics;
     private readonly WatchAppState _appState;
 
@@ -22,6 +24,7 @@ public sealed class MatchNotificationHandler
         IConfigStore configStore,
         IWatchEventPublisher publisher,
         IMatchEmailNotifier emailNotifier,
+        IMatchNtfyNotifier ntfyNotifier,
         IWatchDiagnostics diagnostics,
         WatchAppState appState)
     {
@@ -29,6 +32,7 @@ public sealed class MatchNotificationHandler
         _configStore = configStore;
         _publisher = publisher;
         _emailNotifier = emailNotifier;
+        _ntfyNotifier = ntfyNotifier;
         _diagnostics = diagnostics;
         _appState = appState;
     }
@@ -56,32 +60,48 @@ public sealed class MatchNotificationHandler
 
             if (rule.EmailNotify)
             {
-                try
-                {
-                    if (MatchEmailConfiguration.TryGetBlockReason(config, rule, out var blockReason))
-                    {
-                        _diagnostics.Log($"Email skipped · {rule.Name}: {blockReason}");
-                    }
-                    else
-                    {
-                        var sent = await _emailNotifier.TrySendMatchAsync(config, match, rule).ConfigureAwait(false);
-                        if (sent)
-                        {
-                            var to = MatchEmailConfiguration.ResolveRecipient(config, rule);
-                            _diagnostics.Log($"Email sent · {rule.Name} → {to}");
-                        }
-                        else
-                        {
-                            _diagnostics.Log($"Email not sent · {rule.Name}");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _diagnostics.Log($"Email failed · {rule.Name}: {ex.Message}");
-                }
+                await RunNotifyChannelAsync(
+                    "Email",
+                    rule,
+                    () => MatchEmailConfiguration.TryGetBlockReason(config, rule, out var reason) ? reason : null,
+                    () => _emailNotifier.TrySendMatchAsync(config, match, rule)).ConfigureAwait(false);
+            }
+
+            if (rule.NtfyNotify)
+            {
+                await RunNotifyChannelAsync(
+                    "Ntfy",
+                    rule,
+                    () => NtfyMatchConfiguration.TryGetBlockReason(config, rule, out var reason) ? reason : null,
+                    () => _ntfyNotifier.TrySendMatchAsync(config, match, rule)).ConfigureAwait(false);
             }
         });
+    }
+
+    private async Task RunNotifyChannelAsync(
+        string channel,
+        WatchRule rule,
+        Func<string?> getBlockReason,
+        Func<Task<bool>> sendAsync)
+    {
+        try
+        {
+            var blockReason = getBlockReason();
+            if (blockReason is not null)
+            {
+                _diagnostics.Log($"{channel} skipped · {rule.Name}: {blockReason}");
+                return;
+            }
+
+            var sent = await sendAsync().ConfigureAwait(false);
+            _diagnostics.Log(sent
+                ? $"{channel} sent · {rule.Name}"
+                : $"{channel} not sent · {rule.Name}");
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Log($"{channel} failed · {rule.Name}: {ex.Message}");
+        }
     }
 
     private void MaybeShowMatchToast(WatchMatchEvent match, WatchRule rule, NotifyIcon? tray, bool local)

@@ -39,6 +39,20 @@ public partial class SettingsWindow : Window
             EmailPasswordBox.Password = config.MatchEmailPassword;
         }
 
+        NtfyServerBox.Text = string.IsNullOrWhiteSpace(config.MatchNtfyServerUrl)
+            ? "https://ntfy.sh"
+            : config.MatchNtfyServerUrl;
+        if (!string.IsNullOrEmpty(config.MatchNtfyTopic))
+        {
+            NtfyTopicBox.Password = config.MatchNtfyTopic;
+        }
+        if (!string.IsNullOrEmpty(config.MatchNtfyToken))
+        {
+            NtfyTokenBox.Password = config.MatchNtfyToken;
+        }
+
+        SelectNtfyPriority(config.MatchNtfyPriority);
+
         LocalOnlyCheck.Checked += (_, _) => SetNanoFieldsEnabled(false);
         LocalOnlyCheck.Unchecked += (_, _) => SetNanoFieldsEnabled(true);
     }
@@ -72,6 +86,41 @@ public partial class SettingsWindow : Window
             "Nano Watch",
             MessageBoxButton.OK,
             ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+    }
+
+    private async void OnTestNtfyClick(object sender, RoutedEventArgs e)
+    {
+        ApplyFieldsToConfig();
+        _configStore.Save(_config);
+        if (string.IsNullOrWhiteSpace(_config.MatchNtfyTopic))
+        {
+            System.Windows.MessageBox.Show(
+                "Enter an ntfy topic (and subscribe to it in the ntfy app).",
+                "Nano Watch",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        var services = ((App)System.Windows.Application.Current).Services;
+        var notifier = services.GetRequiredService<IMatchNtfyNotifier>();
+        try
+        {
+            await notifier.SendTestAsync(_config);
+            System.Windows.MessageBox.Show(
+                "Test notification sent. Check the ntfy app on your phone.",
+                "Nano Watch",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show(
+                ex.Message,
+                "Nano Watch — test ntfy failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
     }
 
     private async void OnTestEmailClick(object sender, RoutedEventArgs e)
@@ -116,7 +165,8 @@ public partial class SettingsWindow : Window
         var dialog = new RulesSettingsWindow(
             services.GetRequiredService<IRuleStore>(),
             services.GetRequiredService<IMonitorProvider>(),
-            services.GetRequiredService<RuleBootstrap>());
+            services.GetRequiredService<RuleBootstrap>(),
+            configStore: _configStore);
         dialog.ShowDialog();
     }
 
@@ -150,5 +200,48 @@ public partial class SettingsWindow : Window
         {
             _config.MatchEmailPassword = emailPass;
         }
+
+        _config.MatchNtfyServerUrl = string.IsNullOrWhiteSpace(NtfyServerBox.Text)
+            ? "https://ntfy.sh"
+            : NtfyServerBox.Text.Trim().TrimEnd('/');
+        var topic = NtfyTopicBox.Password.Trim();
+        _config.MatchNtfyTopic = string.IsNullOrEmpty(topic) ? null : topic;
+        _config.MatchNtfyPriority = ReadNtfyPriority();
+        _config.ClearMatchNtfyToken = ClearNtfyTokenCheck.IsChecked == true;
+        var ntfyToken = NtfyTokenBox.Password.Trim();
+        if (!string.IsNullOrEmpty(ntfyToken))
+        {
+            _config.MatchNtfyToken = ntfyToken;
+        }
+    }
+
+    private void SelectNtfyPriority(string? priority)
+    {
+        var p = string.IsNullOrWhiteSpace(priority) ? "high" : priority.Trim().ToLowerInvariant();
+        foreach (var item in NtfyPriorityBox.Items.OfType<System.Windows.Controls.ComboBoxItem>())
+        {
+            var text = item.Content?.ToString();
+            if (string.Equals(text, p, StringComparison.OrdinalIgnoreCase))
+            {
+                NtfyPriorityBox.SelectedItem = item;
+                return;
+            }
+        }
+
+        NtfyPriorityBox.SelectedIndex = 3;
+    }
+
+    private string ReadNtfyPriority()
+    {
+        if (NtfyPriorityBox.SelectedItem is System.Windows.Controls.ComboBoxItem item)
+        {
+            var text = item.Content?.ToString();
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                return text.Trim();
+            }
+        }
+
+        return "high";
     }
 }

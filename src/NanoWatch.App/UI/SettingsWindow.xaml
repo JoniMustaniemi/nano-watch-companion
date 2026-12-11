@@ -2,66 +2,81 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Nano Watch — settings"
-        Height="640"
-        Width="460"
+        Height="720"
+        Width="480"
         WindowStartupLocation="CenterScreen"
         ResizeMode="CanResizeWithGrip"
         MinHeight="520"
-        MinWidth="420">
-  <ScrollViewer VerticalScrollBarVisibility="Auto">
-  <Grid Margin="16">
+        MinWidth="440">
+  <Grid>
     <Grid.RowDefinitions>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
-    <TextBlock Text="Nano Core API" FontWeight="SemiBold" Margin="0,0,0,8"/>
-    <TextBlock Grid.Row="1" Text="API URL (e.g. http://192.168.1.10:8080)" Margin="0,0,0,4"/>
-    <TextBox Grid.Row="2" x:Name="ApiBaseBox" Margin="0,0,0,12"/>
-    <TextBlock Grid.Row="3" Text="API key (same as API_KEY on the Pi)" Margin="0,0,0,4"/>
-    <PasswordBox Grid.Row="4" x:Name="ApiKeyBox" Margin="0,0,0,12"/>
-    <StackPanel Grid.Row="5" Orientation="Vertical" Margin="0,0,0,16">
-      <CheckBox x:Name="LocalOnlyCheck" Content="Local-only mode (no Nano API — use for first tests)"/>
-      <CheckBox x:Name="DebugPanelCheck" Content="Show on-screen debug log" Margin="0,8,0,0"/>
-      <CheckBox x:Name="VerboseDebugCheck" Content="Verbose debug (log every rule poll)" Margin="0,8,0,0"/>
-      <CheckBox x:Name="MatchToastCheck" Content="Windows toast when a rule matches" Margin="0,8,0,0"/>
-      <CheckBox x:Name="ThumbnailCheck" Content="Send thumbnail image on match (larger uploads)" Margin="0,8,0,0"/>
-      <CheckBox x:Name="LabelCheck" Content="Show NANO label on watching border" Margin="0,8,0,0"/>
-      <CheckBox x:Name="CaptureRegionCheck" Content="Show rule capture areas (debug overlay)" Margin="0,8,0,0"/>
-    </StackPanel>
 
-    <TextBlock Grid.Row="6" Text="Match email (Gmail)" FontWeight="SemiBold" Margin="0,0,0,8"/>
-    <TextBlock Grid.Row="7" TextWrapping="Wrap" Foreground="#888" FontSize="11" Margin="0,0,0,8"
-               Text="For per-rule “Email me” alerts. Use a Google App Password (not your normal password)."/>
-    <TextBlock Grid.Row="8" Text="SMTP host" Margin="0,0,0,4"/>
-    <TextBox Grid.Row="9" x:Name="SmtpHostBox" Margin="0,0,0,8"/>
-    <TextBlock Grid.Row="10" Text="Gmail address (send from)" Margin="0,0,0,4"/>
-    <TextBox Grid.Row="11" x:Name="EmailFromBox" Margin="0,0,0,8"/>
-    <TextBlock Grid.Row="12" Text="App password" Margin="0,0,0,4"/>
-    <PasswordBox Grid.Row="13" x:Name="EmailPasswordBox" Margin="0,0,0,8"/>
-    <TextBlock Grid.Row="14" Text="Default notify address (optional)" Margin="0,0,0,4"/>
-    <TextBox Grid.Row="15" x:Name="EmailDefaultToBox" Margin="0,0,0,8"/>
+    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="16,16,16,8">
 
-    <StackPanel Grid.Row="16" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-      <Button Content="Watch rules…" Width="100" Margin="0,0,8,0" Click="OnRulesClick"/>
-      <Button Content="Test connection" Width="110" Margin="0,0,8,0" Click="OnTestClick"/>
-      <Button Content="Test email" Width="90" Margin="0,0,8,0" Click="OnTestEmailClick"/>
-      <Button Content="Save" Width="80" IsDefault="True" Click="OnSaveClick"/>
-    </StackPanel>
+        <TextBlock Text="Nano Core API" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <TextBlock Text="API URL (e.g. http://192.168.1.10:8080)" Margin="0,0,0,4"/>
+        <TextBox x:Name="ApiBaseBox" Margin="0,0,0,12"/>
+        <TextBlock Text="API key (same as API_KEY on the Pi)" Margin="0,0,0,4"/>
+        <PasswordBox x:Name="ApiKeyBox" Margin="0,0,0,12"/>
+
+        <CheckBox x:Name="LocalOnlyCheck" Content="Local-only mode (no Nano API — use for first tests)"/>
+        <CheckBox x:Name="DebugPanelCheck" Content="Show on-screen debug log" Margin="0,8,0,0"/>
+        <CheckBox x:Name="VerboseDebugCheck" Content="Verbose debug (log every rule poll)" Margin="0,8,0,0"/>
+        <CheckBox x:Name="MatchToastCheck" Content="Windows toast when a rule matches" Margin="0,8,0,0"/>
+        <CheckBox x:Name="ThumbnailCheck" Content="Send thumbnail image on match (larger uploads)" Margin="0,8,0,0"/>
+        <CheckBox x:Name="LabelCheck" Content="Show NANO label on watching border" Margin="0,8,0,0"/>
+        <CheckBox x:Name="CaptureRegionCheck" Content="Show rule capture areas (debug overlay)" Margin="0,8,0,16"/>
+
+        <TextBlock Text="Match email (Gmail)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <TextBlock TextWrapping="Wrap" Foreground="#888" FontSize="11" Margin="0,0,0,8"
+                   Text="For per-rule “Email me” alerts. Use a Google App Password (not your normal password)."/>
+        <TextBlock Text="SMTP host" Margin="0,0,0,4"/>
+        <TextBox x:Name="SmtpHostBox" Margin="0,0,0,8"/>
+        <TextBlock Text="Gmail address (send from)" Margin="0,0,0,4"/>
+        <TextBox x:Name="EmailFromBox" Margin="0,0,0,8"/>
+        <TextBlock Text="App password" Margin="0,0,0,4"/>
+        <PasswordBox x:Name="EmailPasswordBox" Margin="0,0,0,8"/>
+        <TextBlock Text="Default notify address (optional)" Margin="0,0,0,4"/>
+        <TextBox x:Name="EmailDefaultToBox" Margin="0,0,0,16"/>
+
+        <TextBlock Text="Match ntfy (phone push)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <TextBlock TextWrapping="Wrap" Foreground="#888" FontSize="11" Margin="0,0,0,8"
+                   Text="Subscribe to your topic in the ntfy app. Use an unguessable topic name (it acts like a password)."/>
+        <TextBlock Text="Server URL" Margin="0,0,0,4"/>
+        <TextBox x:Name="NtfyServerBox" Margin="0,0,0,8"/>
+        <TextBlock Text="Topic (secret)" Margin="0,0,0,4"/>
+        <PasswordBox x:Name="NtfyTopicBox" Margin="0,0,0,8"/>
+        <TextBlock Text="Access token (optional)" Margin="0,0,0,4"/>
+        <PasswordBox x:Name="NtfyTokenBox" Margin="0,0,0,4"/>
+        <CheckBox x:Name="ClearNtfyTokenCheck" Content="Remove stored access token on save" Margin="0,0,0,8"/>
+        <TextBlock Text="Priority" Margin="0,0,0,4"/>
+        <ComboBox x:Name="NtfyPriorityBox" Margin="0,0,0,4" IsEditable="False" HorizontalAlignment="Left" MinWidth="120">
+          <ComboBoxItem Content="min"/>
+          <ComboBoxItem Content="low"/>
+          <ComboBoxItem Content="default"/>
+          <ComboBoxItem Content="high" IsSelected="True"/>
+          <ComboBoxItem Content="urgent"/>
+          <ComboBoxItem Content="max"/>
+        </ComboBox>
+
+      </StackPanel>
+    </ScrollViewer>
+
+    <Border Grid.Row="1" BorderBrush="#DDD" BorderThickness="0,1,0,0" Padding="16,10,16,14" Background="#FAFAFA">
+      <StackPanel>
+        <WrapPanel HorizontalAlignment="Right" Margin="0,0,0,8">
+          <Button Content="Watch rules…" MinWidth="96" Margin="0,0,8,8" Padding="8,4" Click="OnRulesClick"/>
+          <Button Content="Test connection" MinWidth="100" Margin="0,0,8,8" Padding="8,4" Click="OnTestClick"/>
+          <Button Content="Test email" MinWidth="88" Margin="0,0,8,8" Padding="8,4" Click="OnTestEmailClick"/>
+          <Button Content="Test ntfy" MinWidth="88" Margin="0,0,8,8" Padding="8,4" Click="OnTestNtfyClick"/>
+        </WrapPanel>
+        <Button Content="Save" MinWidth="100" HorizontalAlignment="Right" Padding="12,6"
+                IsDefault="True" Click="OnSaveClick"/>
+      </StackPanel>
+    </Border>
   </Grid>
-  </ScrollViewer>
 </Window>
