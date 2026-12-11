@@ -21,7 +21,7 @@ You define what to watch once; Nano Watch keeps watching while you work.
 - **Visible:** You always see which monitors are watched, from the border to the labels for active rules along the screen edge.
 - **Rules:** Each watch is a named rule with its own region and condition. This is not a single blanket screen recording.
 - **Local by default:** Matching stays on your machine until you turn off local-only mode and connect Nano Core.
-- **Notify:** Per rule you can use tray notes, **Mail from Nano**, **ntfy** phone push, forwarding to Core, or a mix. Cooldowns keep alerts worth opening.
+- **Notify:** Per rule you can use tray notes, **Mail from Nano**, **Ntfy** push notification, forwarding to Core, or a mix. Cooldowns keep alerts worth opening.
 
 ---
 
@@ -49,7 +49,7 @@ For a fixed rectangle on the display: a CI job finished or failed, fresh output 
 
 ## When a rule matches
 
-Each rule decides how it reaches you and how long to wait before it can fire again. Channels are independent: you can log locally only, email only, ntfy only, or combine them.
+Each rule decides how it reaches you and how long to wait before it can fire again. Channels are independent: you can log locally only, email only, or combine them.
 
 ### On this PC
 
@@ -64,9 +64,11 @@ Enable **Email me when this rule matches** on the rule (or set a default recipie
 
 You can attach a capture image from **Nano Watch** settings when you want the email to include a screenshot of what triggered the rule.
 
-### ntfy (phone push)
+### Ntfy (push notification)
 
-Enable **Ntfy me when this rule matches** on the rule. In **Nano Watch** settings under **Match ntfy**, set the server (default `https://ntfy.sh`) and a **secret topic** name, then subscribe to that topic in the [ntfy app](https://ntfy.sh). Use **Test ntfy** to verify before you rely on a rule. Works in local-only mode; only the alert text is sent over HTTPS (see [publishing docs](https://docs.ntfy.sh/publish/)). Topics are stored encrypted in `%AppData%\\NanoWatch\\config.json` (and per-rule overrides in `rules.json`)—do not copy those files into this repo.
+Enable **Ntfy me when this rule matches** on the rule (or set a default topic in **Nano Watch** settings under **Match Ntfy**). Subscribe to your topic in the [Ntfy app](https://ntfy.sh); pick a name that is hard to guess, because on public servers the topic is the secret. Use **Test Ntfy** before you rely on a rule.
+
+Works in local-only mode: Nano Watch sends only the alert text to your server (default `https://ntfy.sh`) over HTTPS. Topics live in your Windows account data under `%AppData%\NanoWatch\`, stored encrypted, not in this repo. [Read more about Ntfy](https://docs.ntfy.sh/).
 
 ### Nano Core
 
