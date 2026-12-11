@@ -16,13 +16,27 @@ public sealed class RuleStore : IRuleStore
         }
 
         var json = File.ReadAllText(AppPaths.RulesPath);
-        return JsonSerializer.Deserialize<List<WatchRule>>(json, NanoJsonOptions.Storage) ?? new List<WatchRule>();
+        var rules = JsonSerializer.Deserialize<List<WatchRule>>(json, NanoJsonOptions.Storage) ?? new List<WatchRule>();
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Array)
+        {
+            return rules;
+        }
+
+        var array = doc.RootElement;
+        for (var i = 0; i < rules.Count && i < array.GetArrayLength(); i++)
+        {
+            NtfyTopicSecrets.HydrateRuleTopic(rules[i], array[i]);
+        }
+
+        return rules;
     }
 
     public void Save(IEnumerable<WatchRule> rules)
     {
         AppPaths.EnsureDataRoot();
-        var json = JsonSerializer.Serialize(rules.ToList(), NanoJsonOptions.Storage);
+        var payload = rules.Select(NtfyTopicSecrets.ForRuleSave).ToList();
+        var json = JsonSerializer.Serialize(payload, NanoJsonOptions.Storage);
         File.WriteAllText(AppPaths.RulesPath, json);
     }
 }

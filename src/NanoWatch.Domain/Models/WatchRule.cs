@@ -21,6 +21,15 @@ public sealed class WatchRule
     /// <summary>Recipient; when empty, uses <see cref="AppConfig.MatchEmailDefaultTo"/>.</summary>
     public string? EmailNotifyTo { get; set; }
 
+    /// <summary>Publish to ntfy when this rule matches (requires server/topic in Nano settings).</summary>
+    public bool NtfyNotify { get; set; }
+
+    /// <summary>DPAPI-protected per-rule ntfy topic override.</summary>
+    public string? NtfyTopicProtected { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? NtfyTopic { get; set; }
+
     /// <summary>
     /// When set, capture reads this window on the monitor (not only when focused). Region is relative to the window bounds.
     /// </summary>
@@ -44,4 +53,33 @@ public sealed class WatchRule
 
     /// <summary>Monitor-relative unread badge crop when using on-screen capture.</summary>
     public NormalizedRect DigitsRegionScreenFallback { get; set; } = new(0, 0, 0, 0);
+
+    /// <summary>Deep copy for editor / persistence layers (includes in-memory secrets such as <see cref="NtfyTopic"/>).</summary>
+    public WatchRule Clone() =>
+        new()
+        {
+            Id = Id,
+            Name = Name,
+            Enabled = Enabled,
+            MonitorId = MonitorId,
+            Region = Region,
+            ConditionType = ConditionType,
+            TextPattern = TextPattern,
+            CaseSensitive = CaseSensitive,
+            ChangeSensitivity = ChangeSensitivity,
+            CooldownSeconds = CooldownSeconds,
+            NotifyNano = NotifyNano,
+            LocalToast = LocalToast,
+            EmailNotify = EmailNotify,
+            EmailNotifyTo = EmailNotifyTo,
+            NtfyNotify = NtfyNotify,
+            NtfyTopic = NtfyTopic,
+            CaptureWindowTitleContains = CaptureWindowTitleContains,
+            ReportOnlyIfTextPattern = ReportOnlyIfTextPattern,
+            ReportOnlyIfRegion = ReportOnlyIfRegion,
+            ReportOnlyIfScreenRegion = ReportOnlyIfScreenRegion,
+            RegionScreenFallback = RegionScreenFallback,
+            DigitsRegion = DigitsRegion,
+            DigitsRegionScreenFallback = DigitsRegionScreenFallback,
+        };
 }

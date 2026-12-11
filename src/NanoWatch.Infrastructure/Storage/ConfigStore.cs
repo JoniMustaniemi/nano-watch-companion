@@ -23,26 +23,15 @@ public sealed class ConfigStore : IConfigStore
         {
             config.ShowCaptureRegionOverlay = true;
         }
-        config.NanoApiKey = SecretProtector.Unprotect(config.NanoApiKeyProtected);
-        config.MatchEmailPassword = SecretProtector.Unprotect(config.MatchEmailPasswordProtected);
+
+        ConfigProtectedFields.Hydrate(config, json);
         return config;
     }
 
     public void Save(AppConfig config)
     {
         AppPaths.EnsureDataRoot();
-        config.NanoApiKeyProtected = SecretProtector.Protect(config.NanoApiKey);
-        if (!string.IsNullOrEmpty(config.MatchEmailPassword))
-        {
-            config.MatchEmailPasswordProtected = SecretProtector.Protect(config.MatchEmailPassword);
-        }
-        else if (string.IsNullOrEmpty(config.MatchEmailPasswordProtected) && File.Exists(AppPaths.ConfigPath))
-        {
-            var existing = JsonSerializer.Deserialize<AppConfig>(
-                File.ReadAllText(AppPaths.ConfigPath),
-                NanoJsonOptions.Storage);
-            config.MatchEmailPasswordProtected = existing?.MatchEmailPasswordProtected;
-        }
+        ConfigProtectedFields.PrepareForSave(config);
         var json = JsonSerializer.Serialize(config, NanoJsonOptions.Storage);
         File.WriteAllText(AppPaths.ConfigPath, json);
     }

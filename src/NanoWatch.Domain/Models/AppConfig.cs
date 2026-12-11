@@ -40,9 +40,30 @@ public sealed class AppConfig
     /// <summary>Used when a rule has email notify on but no per-rule address.</summary>
     public string? MatchEmailDefaultTo { get; set; }
 
+    /// <summary>ntfy server base URL (e.g. https://ntfy.sh).</summary>
+    public string? MatchNtfyServerUrl { get; set; } = "https://ntfy.sh";
+
+    /// <summary>DPAPI-protected default ntfy topic (not plain text on disk).</summary>
+    public string? MatchNtfyTopicProtected { get; set; }
+
+    /// <summary>ntfy priority header: min, low, default, high, urgent, max.</summary>
+    public string? MatchNtfyPriority { get; set; } = "high";
+
+    public string? MatchNtfyTokenProtected { get; set; }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public string? NanoApiKey { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? MatchEmailPassword { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? MatchNtfyToken { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? MatchNtfyTopic { get; set; }
+
+    /// <summary>When true, next save clears the stored ntfy access token.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool ClearMatchNtfyToken { get; set; }
 }

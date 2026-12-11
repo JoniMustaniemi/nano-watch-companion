@@ -130,8 +130,14 @@
       <TextBlock Text="Email to" Margin="0,6,0,4" FontSize="11" Foreground="#888"/>
       <TextBox x:Name="EmailNotifyToBox" Margin="0,0,0,4" IsEnabled="False"
                ToolTip="Uses default address from Nano settings when empty"/>
-      <TextBlock TextWrapping="Wrap" Foreground="#888" FontSize="10"
+      <TextBlock TextWrapping="Wrap" Foreground="#888" FontSize="10" Margin="0,0,0,6"
                  Text="Set Gmail SMTP under Nano settings → Match email (app password required)."/>
+      <CheckBox x:Name="NtfyNotifyCheck" Content="Ntfy me when this rule matches (phone push)" Checked="OnNtfyNotifyToggled" Unchecked="OnNtfyNotifyToggled"/>
+      <TextBlock Text="Ntfy topic" Margin="0,6,0,4" FontSize="11" Foreground="#888"/>
+      <PasswordBox x:Name="NtfyTopicBox" Margin="0,0,0,4" IsEnabled="False"
+                   ToolTip="Uses default topic from Nano settings when empty"/>
+      <TextBlock TextWrapping="Wrap" Foreground="#888" FontSize="10"
+                 Text="Set server URL and topic under Nano settings → Match ntfy. Subscribe to the topic in the ntfy app."/>
     </StackPanel>
     </ScrollViewer>
 
