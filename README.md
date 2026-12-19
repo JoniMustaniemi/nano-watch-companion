@@ -7,7 +7,7 @@ This repository is part of the **Nano** project:
 | [**Nano Core**](https://github.com/JoniMustaniemi/nano-core) | The assistant on your Raspberry Pi: chat, voice, timers, calendar, and the API other clients call. |
 | [**Nano UI**](https://github.com/JoniMustaniemi/nano-ui) | The browser front end for Nano Core on the Pi. |
 | [**Nano Watch**](https://github.com/JoniMustaniemi/nano-watch-companion) | **This repo.** Windows tray app: watch displays, run screen rules, optionally forward matches to Core. |
-| [**Nano SailfishOS**](https://github.com/JoniMustaniemi/nano-sailfishOS) | Thin Android chat client for the Commodore Callback 8020 (text + quick commands, no browser). |
+| [**Nano SailfishOS**](https://github.com/JoniMustaniemi/nano-sailfishOS) | Text and quick commands on the Commodore Callback 8020. |
 
 **A calm, visible companion on your desktop while Nano Watch keeps an eye on what matters.**
 
